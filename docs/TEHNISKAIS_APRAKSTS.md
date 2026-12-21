@@ -20,9 +20,17 @@ Claude ── HTTPS ──► /mcp │
            PostgreSQL (Supabase, shēma planmingle)
 ```
 
-Render palaiž vienu Python procesu. Pārlūks nosūta formas datus FastAPI. Serveris pārbauda sesiju un ievadi, izpilda parametrizētu SQL vaicājumu ar psycopg un atgriež HTML vai pāradresē uz atjaunināto lapu. Claude sūta MCP pieprasījumus tam pašam serverim. Lasīšanas rīki saņem datus no kopīgās funkcijas `database.detail`.
+Viens Python process apkalpo gan FastAPI lapas, gan FastMCP rīkus. Pārlūks nosūta formas datus FastAPI. Serveris pārbauda sesiju un ievadi, izpilda parametrizētu SQL vaicājumu ar `psycopg` un atgriež HTML vai pāradresē uz atjaunināto lapu. Pasākuma skats izsauc `database.event`, bet Claude rīki izmanto `database.demo_event`. Abas funkcijas nodod vaicājumu funkcijai `database.detail`, kas aprēķina rezultātus no viena datu stāvokļa.
 
-Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē, bet profila ID paliek serverī. Katrai formas iesniegšanai serveris salīdzina formas CSRF marķieri ar sesijā glabāto. Neveiksmīgi pieteikšanās mēģinājumi tiek ierobežoti gan pēc profila, gan IP adreses.
+| Lapas darbība | HTTP pieprasījums | Servera darbība |
+|---|---|---|
+| Meklēt savus pasākumus | `GET /events?q=Rīga` | `database.events` atlasa dalībnieces pasākumus pēc nosaukuma vai pilsētas. |
+| Atvērt pasākumu | `GET /events/{event_id}` | `database.event` pārbauda dalību un nolasa pasākumu. |
+| Pievienot vai labot ideju | `POST /ideas/save` | `database.save_idea` pārbauda ievadi ar `validation.idea`. Labojot ideju, SQL pārbauda idejas ID no formas un īpašnieces ID no sesijas. |
+| Izveidot pasākumu | `POST /events/new` | `database.create_event` pārbauda formu un izveido saistītos ierakstus. |
+| Mainīt pieejamību, balsot vai apstiprināt | `POST /events/{event_id}/{action}` | `app.change_event` pēc darbības nosaukuma izvēlas `save_availability`, `vote` vai `confirm`. |
+
+Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē ar `HttpOnly` un `SameSite=Lax`, Render vidē arī ar `Secure`. Profila ID paliek serverī. Sesija ir derīga līdz astoņām stundām. Katrai iesniegtajai formai `app.check_session` salīdzina CSRF marķieri ar sesijā glabāto. Funkcija `sessions.allowed` ierobežo pieteikšanās mēģinājumus piecu minūšu intervālā pēc profila vārda un IP adreses.
 
 ## Datubāzes saites
 
@@ -37,32 +45,34 @@ Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pār
 | `event_ideas` | Pasākuma ideju kopijas. `source_id` norāda uz sākotnējo ideju, kamēr tā pastāv. |
 | `votes` | Dalībnieces atbilde `liked`. Atslēgas ietver pasākuma ID, tāpēc nevar nobalsot par cita pasākuma ideju. |
 
-Katram profilam ir līdz vienai aktīvai saitei. Pārlūks nolasa kodu no URL fragmenta un nosūta to reģistrācijas formā. Serveris vienā transakcijā dzēš derīgu uzaicinājumu un izveido profilu. Ja vārds jau aizņemts, transakcija tiek atsaukta un saiti var izmantot vēlreiz.
+Katram profilam var būt viena aktīva grupas uzaicinājuma saite. Tā der 24 stundas, un jauna saite aizstāj iepriekšējo. Pārlūks nolasa kodu no URL fragmenta un nosūta to reģistrācijas formā. Serveris vienā transakcijā dzēš derīgu uzaicinājumu un izveido profilu. Ja vārds jau aizņemts, serveris atsauc transakciju un saiti var izmantot vēlreiz. Unikālais indekss `users_nickname_lower` pārbauda vārdu neatkarīgi no burtu lieluma. Jaunais profils automātiski nekļūst par iepriekšējo pasākumu dalībnieci.
 
 Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaicinātās dalībnieces un ideju kopijas pēc pilsētas un kategorijas. Ja kādā vajadzīgajā kategorijā trūkst ideju, serveris atsauc visu darbību. Personīgās idejas dzēšana kopijai iestata `source_id` vērtību `NULL`. Pasākuma vēsture saglabājas.
 
 ## Aprēķini un datu pārbaude
 
 - **Visa diena.** Ja atzīmēta rūtiņa `all_day`, serveris saglabā `events.duration` kā `NULL`. Katrai dienai ir viena izvēle. Lapa un MCP rāda tikai datumu. MCP laukā `all_day` atgriež `true`, un intervāla beigas ir nākamais datums.
-- **Mēneša kalendārs.** Ātrā izvēle aizpilda tos pašus formas laukus `slots` kā manuālā izvēle. Siltumkartes laukā `day_counts` katram datumam glabā lielāko vienlaikus pieejamo dalībnieču skaitu visam pasākuma ilgumam. Atsevišķo stundu skaitu rāda `heatmap`.
+- **Mēneša kalendārs.** Ātrā izvēle, datumu izņēmumi un stundu atkārtošana darbdienām, brīvdienām vai visām dienām aizpilda tos pašus formas laukus `slots` kā manuālā izvēle. `database.save_availability` vienā transakcijā aizstāj dalībnieces iepriekšējās atzīmes un atjaunina `submitted_at`. Siltumkartē `day_counts` rāda katra datuma lielāko vienlaikus pieejamo dalībnieču skaitu visam pasākuma ilgumam. Izvēloties datumu, `heatmap` rāda pieejamo dalībnieču skaitu katrā stundā.
 - **Laiks.** Funkcija `matching.schedule` atrod dalībnieču ID kopu šķēlumu visās pieprasītā intervāla stundās. Ja Līva tiek no 18 līdz 19 un Anna no 19 līdz 20, kopīga divu stundu intervāla nav. Vienādu labāko rezultātu gadījumā atgriež visus intervālus. Tukša iesniegta izvēle nozīmē “netieku”. Neatbildējušās uzskaita atsevišķi.
-- **Balsis.** Kombinācija `(event_id, user_id, idea_id)` ir unikāla. Atkārtota balss aizstāj iepriekšējo. Kad visas ir nobalsojušas par katru ideju, `matching.ranking` sakārto katras kategorijas idejas pēc pozitīvo balsu skaita. Trīs balsis no četrām dod 75 %. Vienāds balsu skaits dod vienādu vietu.
+- **Balsis.** Pēc pieejamības iesniegšanas katra dalībniece drīkst balsot. Kombinācija `(event_id, user_id, idea_id)` ir unikāla. Atkārtota balss aizstāj iepriekšējo. Kad visas ir nobalsojušas par katru ideju, `matching.ranking` sakārto katras kategorijas idejas pēc pozitīvo balsu skaita dilstoši. Trīs balsis “Gribu” no četrām dalībniecēm dod 75 %. Vienāds balsu skaits dod vienādu vietu.
 - **Izmaksas.** Funkcija `matching.costs` summē zināmās cenas personai. Nulle nozīmē bezmaksas piedāvājumu. Ja trūkst cenas, summa ir nepilnīga. Budžets neierobežo atlasi.
-- **Ievade.** Serveris noraida, piemēram, tukšu nosaukumu, beigu datumu pirms sākuma datuma un negatīvu cenu. SQL vaicājumos lietotājas ievadītās vērtības nodod atsevišķi no komandas teksta.
+- **Ievade.** Funkcija `validation.field` noņem atstarpes teksta sākumā un beigās un noraida tukšu nosaukumu. `validation.money` noraida negatīvu cenu, bet `validation.event` noraida beigu datumu pirms sākuma datuma. Serveris atgriež formu ar HTTP statusu 400 un paskaidrojumu latviski. SQL vaicājumos lietotājas ievadītās vērtības nodod atsevišķi no komandas teksta.
 - **Apstiprināšana.** Funkcija `database.lock_event` bloķē konkrēto pasākuma rindu līdz transakcijas beigām. Tikai organizatore var saglabāt gala izvēli, kad savāktas visas balsis. Pēc apstiprināšanas serveris noraida balsojuma un pieejamības izmaiņas.
 - **Kalendārs.** Funkcija `app.calendar_url` pārveido izvēlēto Rīgas laiku uz UTC un izveido aizpildītu Google Calendar saiti. Visas dienas saitei izmanto izvēlēto datumu un nākamās dienas datumu bez pulksteņa laika. Lietotāja pati saglabā ierakstu.
 
 ## MCP rīki
 
-Katram rīkam ir viens parametrs `event` ar pasākuma ID vai nosaukumu. Vienādu nosaukumu gadījumā jāprecizē ID. Ja ieraksta nav, rīks atbild “Pasākums nav atrasts.”
+Claude pēc jautājuma un rīku aprakstiem izvēlas rīku un izsauc to pa HTTP ceļā `/mcp`. Katram rīkam ir viens parametrs `event`. Veselu skaitli vai tekstu tikai ar cipariem serveris uztver kā ID. Citu tekstu salīdzina ar pilnu pasākuma nosaukumu, neņemot vērā burtu lielumu. Vienādu nosaukumu gadījumā jāprecizē ID. Ja ieraksta nav, rīks atbild “Pasākums nav atrasts.”
 
 | Rīks | Kad to izmanto | Ko atgriež |
 |---|---|---|
-| `get_event_status` | Lai uzzinātu, kuru atbildes vēl gaida | Iesniegušo un gaidāmo dalībnieču segvārdus, iesniegto un gaidāmo balsu skaitu |
-| `find_best_dates` | Lai atrastu laiku visam pasākuma ilgumam | Labākos intervālus Rīgas laikā, pieejamo skaitu un gaidāmās atbildes |
+| `get_event_status` | Lai uzzinātu, kuru atbildes vēl gaida | Pieejamību iesniegušo un vēl neatbildējušo segvārdus, saņemto balsu skaitu un kopējo vajadzīgo balsu skaitu |
+| `find_best_dates` | Lai atrastu laiku visam pasākuma ilgumam | Labākos intervālus Rīgas laikā, pieejamo dalībnieču skaitu katrā intervālā un atsevišķus sarakstus ar tām, kuras netiek vai vēl nav atbildējušas |
 | `get_voting_results` | Lai salīdzinātu idejas | Līdz pilnam balsojumam tikai progresu, pēc tam vietas katrā izvēlētajā kategorijā, balsu skaitu un procentus |
 
-Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildēs nav paroļu jaucējvērtību, sesiju, personīgo piezīmju vai individuālo balsu. Publiski redzamie dati paredzēti demonstrācijai.
+**Balsošanas piemērs.** Četrām dalībniecēm un 12 idejām vajag 48 balsis (`expected_votes`). Ja saņemtas 36 (`votes`), vēl trūkst 12. Kad savāktas visas balsis, `complete` ir `true` un tops ir redzams. Līdz organizatores apstiprinājumam pasākuma statuss paliek `open` un balsis var labot. Pēc apstiprinājuma statuss ir `confirmed`.
+
+Katram rīkam ir norāde `readOnlyHint=True`. Rakstīšanu datubāzē šī pieprasījuma laikā liedz PostgreSQL transakcijas režīms `READ ONLY` funkcijā `database.demo_event`. Režīms `REPEATABLE READ` nodrošina, ka visi viena izsaukuma vaicājumi redz vienu datu stāvokli. Nākamais izsaukums sāk jaunu transakciju un redz lapā saglabātās izmaiņas. Rīkos nav nepieciešama profila sesija, tāpēc izmanto tikai izdomātus datus. Atbildēs nav paroļu jaucējvērtību, sesiju, personīgo piezīmju vai individuālo balsu.
 
 ## Lokālā palaišana
 
@@ -73,7 +83,7 @@ Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildē
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-2. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi `schema.sql`. Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības.
+2. Ja datubāze jau sagatavota, norādi tikai lietotnes `DATABASE_URL` lokālajā `.env` un pārej uz 4. soli. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi [schema.sql](../schema.sql). Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības. Vecākas shēmas atjaunināšana aprakstīta [README](../README.md).
 3. Lokālajā, Git ignorētajā `.env` norādi lietotnes `DATABASE_URL`. Pirmajai datu ielādei papildus norādi `ADMIN_DATABASE_URL` un katram profilam savu `DEMO_PIN_1` līdz `DEMO_PIN_4`. Tukšā shēmā vienreiz izpildi `.\.venv\Scripts\python.exe seed.py`. Iegūsi četrus profilus, 20 idejas un divus pasākumus. Pēc ielādes administratora piekļuvi un PIN mainīgos izņem no lietotnes vides.
 4. Pārbaudi aprēķinus un palaid serveri.
 
@@ -82,10 +92,15 @@ Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildē
    .\.venv\Scripts\python.exe -m uvicorn app:app --reload
    ```
 
-5. Atver `http://127.0.0.1:8000`. Pievieno ideju, apturi serveri ar Ctrl+C un palaid to vēlreiz. Pēc atkārtotas pieteikšanās idejai jābūt saglabātai.
+5. Atver `http://127.0.0.1:8000` un piesakies. Pievieno izdomātu ideju, apturi serveri ar Ctrl+C un palaid to vēlreiz. Pēc atkārtotas pieteikšanās atrodi saglabāto ideju pēc nosaukuma.
+6. Kamēr serveris darbojas, citā terminālī izpildi `.\.venv\Scripts\python.exe tests/check_mcp.py`. Skripts pārbauda trīs MCP rīkus ar abiem sākotnējiem pasākumiem un neesošu ID. Atsevišķo PostgreSQL testu iestatījumi ir [README pārbaudes sadaļā](../README.md#pārbaudes).
 
 ## Izvietošana un robežas
 
-Supabase projektā sagatavo shēmu un demonstrācijas datus tāpat kā lokāli. Render tīmekļa servisam piesaisti GitHub repozitoriju. Būvēšanas komanda ir `pip install -r requirements.txt`, palaišanas komanda ir `uvicorn app:app --host 0.0.0.0 --port $PORT`. Render vides mainīgajā `DATABASE_URL` glabā lietotnes lomas pieslēgumu. Claude pielāgotajam savienotājam izmanto publicētās HTTPS adreses ceļu `/mcp`. Pārbaudi, vai pēc izmaiņas lapā atkārtots Claude jautājums atspoguļo jaunos datus.
+1. Izmanto sagatavoto Supabase PostgreSQL datubāzi. Tikai tukšai datubāzei vajadzīga shēmas izveide un demonstrācijas datu ielāde.
+2. Render panelī piesaisti GitHub repozitorija zaru `main` un izmanto [render.yaml](../render.yaml) kā Blueprint. Pārbaudi, ka paredzēts viens Python tīmekļa serviss ar plānu `free`. Būvēšanas komanda ir `pip install -r requirements.txt`, palaišanas komanda ir `python -m uvicorn app:app --host 0.0.0.0 --port $PORT --no-access-log`.
+3. Render slepenajā vides mainīgajā `DATABASE_URL` norādi Supabase lietotnes lomas pieslēgumu ar SSL. Failā `render.yaml` šim mainīgajam ir `sync: false`, tā vērtību Git nesaglabā. Administratora piekļuve un demonstrācijas profilu paroles Render nav vajadzīgas.
+4. Pārbaudi izvietotā Git komita identifikatoru. Atver HTTPS adresi ar ceļu `/health`. Atbilde `{"status":"ok"}` apliecina servera darbību. Datubāzes pieslēgumu pārbaudi atsevišķi, piesakoties, saglabājot ideju un atrodot to pēc servisa pārstartēšanas. Pārbaudi sarakstu, pasākumu un formu datorā un telefonā.
+5. Skriptam `tests/check_mcp.py` kā argumentu nodod pilno publisko HTTPS adresi ar ceļu `/mcp`. Pievieno šo pašu adresi Claude kā pielāgotu savienotāju. Salīdzini atbildes ar lapā redzamo un pēc datu maiņas atkārto to pašu jautājumu. Savienošanas soļi ir [lietotāja pamācībā](LIETOTAJA_PAMACIBA.md).
 
 Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vai viena kalendāra diena. Sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.
