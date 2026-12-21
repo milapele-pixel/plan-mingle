@@ -42,15 +42,15 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 ## Dalība un balsošana
 
 1. Atver **Pasākumi**, ievadi nosaukumu vai pilsētu, spied **Meklēt** un izvēlies kartīti. Atzīme **Gaida tavu atbildi** norāda uz neiesniegtu pieejamību vai atlikušu balsojumu.
-2. Sadaļā **Kad tu tiec?** visas dienas pasākumam atzīmē visus derīgos datumus. Stundu pasākumam izvēlies dienu un spied vai velc pāri brīvajām stundām. Ar tastatūru izmanto Tab un atstarpes taustiņu. Atkārtota izvēle atceļ atzīmi. Laiks ir pēc Rīgas laika.
-3. Piemēram, brīvam laikam no plkst. 18.00 līdz 21.00 atzīmē **18–19**, **19–20** un **20–21**. Pārslēdz dienu un turpini atzīmēt stundas.
+2. Sadaļā **Kad tu tiec?** spied **Tieku visās dienās** un tad atzīmē izņēmumus. Ja decembrī netiec tikai 5., 15. un 24. datumā, pēc šiem četriem klikšķiem būs izvēlētas 28 dienas. **Tikai brīvdienās** atlasa sestdienas un svētdienas. **Notīrīt visu** atiestata izvēli. Šīs pogas aizstāj iepriekšējās atzīmes visā intervālā.
+3. Atsevišķu datumu vari ieslēgt un izslēgt ar klikšķi vai tastatūru. Stundu pasākumam zem kalendāra izvēlies **Noteiktās stundās** un spied vai velc pāri brīvajām stundām pēc Rīgas laika. Lai šo pašu laiku atkārtotu, sadaļā **Piemērot izvēli** izvēlies darbdienas, brīvdienas vai visas dienas un spied **Piemērot**. Lai labotu atsevišķu dienu, kurai jau norādītas stundas, nospied tās datumu. Visas dienas pasākumam pietiek ar datumiem.
 4. Spied **Saglabāt pieejamību**. Ja netiec, atstāj visas dienas tukšas un saglabā. Tādā gadījumā organizatore redzēs, ka esi atbildējusi. Lai ko mainītu, atver **Mana pieejamība · labot** un saglabā vēlreiz.
 5. Balso par katru ideju, arī savējo. Poga **Gribu** vai **Negribu** saglabā balsi un atver nākamo ideju. Pārējās dalībnieces nav jāgaida.
 6. Lai mainītu atbildi, atver **Labot iepriekšējo balsi**, izvēlies ideju un balso vēlreiz. Balss aizstāj iepriekšējo. Pēc gala plāna apstiprināšanas labojumi vairs nav iespējami.
 
 ## Rezultāti un kalendārs
 
-1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. Visas dienas pasākumam sadaļā **Labākie datumi** redzēsi piemērotākās dienas, bet siltumkartē katra datuma dalībnieču skaitu. Stundu pasākumam **Pieejamības siltumkartē** izvēlies dienu. Jo tumšāks ir stundas lauciņš, jo vairāk dalībnieču tiek. Mazais skaitlis zem laika rāda precīzu skaitu. Lai redzētu jaunākās atbildes, pārlādē lapu.
+1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. Visas dienas pasākumam sadaļā **Labākie datumi** redzēsi piemērotākās dienas, bet siltumkartē katra datuma dalībnieču skaitu. Stundu pasākumam katrs datums rāda lielāko dalībnieču skaitu, kas tajā dienā tiek vienlaikus uz visu pasākumu. Nospied datumu, lai redzētu stundas. Jo tumšāks ir stundas lauciņš, jo vairāk dalībnieču tiek. Mazais skaitlis zem laika rāda precīzu skaitu. Lai redzētu jaunākās atbildes, pārlādē lapu.
 2. Kad visas ir nobalsojušas par katru ideju, atver **Rezultāti**. Trīs “Gribu” no četrām dalībniecēm dod 75 % atbalstu. Idejas ar vienādu balsu skaitu dala vietu savā kategorijā. Lai izvērstu visu sarakstu, spied **Visas**.
 3. Ja organizē pasākumu, atzīmē piemērotāko laiku vai vienu datumu visas dienas pasākumam. Ja neviens ieteikums neder, atver **Izvēlēties citu laiku**. Telefonā spied **Skatīt balsojumu**.
 4. Izvēlies vienu ideju katrā vajadzīgajā kategorijā. Datorā izvēles ir blakus laikiem. Telefonā spied **Pārskatīt izvēli**. Pārbaudi izmaksas, brīdinājumus par nezināmām cenām un budžeta pārsniegumu.

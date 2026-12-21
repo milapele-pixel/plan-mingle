@@ -4,6 +4,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+MONTH_NAMES = ("Janvāris", "Februāris", "Marts", "Aprīlis", "Maijs", "Jūnijs",
+               "Jūlijs", "Augusts", "Septembris", "Oktobris", "Novembris", "Decembris")
+
 
 def slot_key(moment, duration):
     # Visas dienas izvēlē pusnakti lietotājai nerādām.
@@ -12,8 +15,16 @@ def slot_key(moment, duration):
 
 # Saglabājam visus vienlīdz labos intervālus un cilvēku skaitu katrā lauciņā.
 def schedule(row, participants, availability):
-    days = [(row["start_date"] + timedelta(days=i)).isoformat()
-            for i in range((row["end_date"] - row["start_date"]).days + 1)]
+    # Kalendārā iekļaujam abas robeždienas. Pirmdienas numurs ir 0.
+    months = {}
+    weekday = {}
+    for i in range((row["end_date"] - row["start_date"]).days + 1):
+        day = row["start_date"] + timedelta(days=i)
+        heading = f"{MONTH_NAMES[day.month - 1]} {day.year}"
+        months.setdefault(heading, []).append(day.isoformat())
+        weekday[day.isoformat()] = day.weekday()
+    days = list(weekday)
+    day_counts = dict.fromkeys(days, 0)
     free = defaultdict(set)
     for cell in availability:
         free[cell["slot"]].add(cell["user_id"])
@@ -29,6 +40,8 @@ def schedule(row, participants, availability):
             # Kopu šķēlumā paliek tikai tās pašas personas visās secīgajās stundās.
             people = set.intersection(*(free[start + timedelta(hours=i)]
                                         for i in range(duration or 1)))
+            # Dienas labāko sakritību saglabājam arī tad, ja citā dienā tiek vairāk cilvēku.
+            day_counts[day] = max(day_counts[day], len(people))
             if not people or len(people) < maximum:
                 continue
             if len(people) > maximum:
@@ -38,7 +51,8 @@ def schedule(row, participants, availability):
             best.append(dict(start_at=slot_key(start, duration),
                              count=maximum, missing=missing))
     heatmap = {slot_key(t, duration): len(ids) for t, ids in free.items()}
-    return dict(days=days, heatmap=heatmap, best_times=best)
+    return dict(days=days, heatmap=heatmap, best_times=best,
+                day_counts=day_counts, months=months, weekday=weekday)
 
 
 # Katras kategorijas vietas skaitām no jauna.

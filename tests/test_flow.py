@@ -180,6 +180,25 @@ class FlowTests(unittest.TestCase):
         self.assertIn("20270328%2F20270329", self.client.get(path).text)
         self.assertIn("Visa diena", self.client.get("/events").text)
 
+    def test_month_exceptions(self):
+        self.sign_in(1)
+        idea = dict(city="Testpils", category="activity", title="Brokastis")
+        self.send("/ideas/save", **idea)
+        path = self.send("/events/new", **idea, duration=3, start_date="2026-12-01",
+                         end_date="2026-12-31", participant_ids=["4"]).headers["location"]
+        eid = int(path.split("/")[-1])
+        # Pārbaudām gan pilnu mēnesi, gan izņēmumu saglabāšanu pēc labošanas.
+        slots = [f"2026-12-{day:02}T{hour:02}:00" for day in range(1, 32) for hour in range(8, 23)]
+        self.send(path + "/availability", slots=slots)
+        self.assertEqual(len(database.event(1, eid)["slots"]), 465)
+        exceptions = {"2026-12-05", "2026-12-15", "2026-12-24"}
+        self.send(path + "/availability", slots=[s for s in slots if s[:10] not in exceptions])
+        row = database.event(1, eid)
+        self.assertEqual(len(row["slots"]), 420)
+        self.assertEqual({d for d, n in row["day_counts"].items() if n == 0}, exceptions)
+        self.assertEqual(len(find_best_dates(eid)["intervals"]), 28 * 13)
+        self.assertIn("Decembris 2026", self.client.get(path).text)
+
     def test_plan_and_vote(self):
         self.sign_in(1)
         # Noraidām divas ievades pat tad, ja pārlūka pārbaudes ir apietas.

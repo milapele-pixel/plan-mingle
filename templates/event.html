@@ -131,7 +131,7 @@
         {% if event.is_organizer %}
         <details class="ev-box ev-map" data-days {% if not event.complete %}open{% endif %}>
           <summary>Pieejamības siltumkarte</summary>
-          <p>Jo tumšāks tonis, jo vairāk dalībnieču tiek šajā {{ 'dienā' if event.duration is none else 'stundā' }}.</p>
+          <p>{% if event.duration is none %}Skaitlis rāda, cik dalībnieču tiek visu dienu.{% else %}Skaitlis rāda, cik dalībnieču vienlaikus tiek uz {{ duration_label(event.duration) }}. Izvēlies datumu, lai apskatītu stundas.{% endif %}</p>
           {{ heatmap() }}
         </details>
         {% endif %}

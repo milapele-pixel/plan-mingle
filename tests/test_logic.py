@@ -22,6 +22,23 @@ class LogicTests(unittest.TestCase):
         # Divas dažādas personas pa stundai nevar aizpildīt šo intervālu.
         self.assertEqual(self.schedule([(1, 8), (2, 9)]), [])
 
+    def test_calendar_counts(self):
+        # Arī mazāk veiksmīgai dienai rādām tās labāko kopīgo laiku.
+        event = dict(start_date=date(2026, 12, 30), end_date=date(2027, 1, 1), duration=2)
+        cells = [dict(user_id=uid, slot=datetime(2026, 12, day, hour))
+                 for uid in (1, 2) for day in (30, 31) for hour in (8, 9)
+                 if not (uid == 2 and day == 31 and hour == 9)]
+        result = matching.schedule(event, self.people, cells)
+        self.assertEqual(result["day_counts"], {"2026-12-30": 2, "2026-12-31": 1, "2027-01-01": 0})
+        self.assertEqual(list(result["months"]), ["Decembris 2026", "Janvāris 2027"])
+        self.assertEqual(result["weekday"]["2027-01-01"], 4)
+
+    def test_calendar_leap_day(self):
+        event = dict(start_date=date(2028, 2, 28), end_date=date(2028, 3, 1), duration=None)
+        cells = [dict(user_id=1, slot=datetime(2028, 2, 29))]
+        result = matching.schedule(event, self.people, cells)
+        self.assertEqual(result["day_counts"], {"2028-02-28": 0, "2028-02-29": 1, "2028-03-01": 0})
+
     def test_last_window(self):
         result = self.schedule([(1, 21), (1, 22), (2, 21), (2, 22), (1, 20)])
         self.assertEqual(result, [dict(start_at="2027-01-02T21:00", count=2, missing=[])])

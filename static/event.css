@@ -135,11 +135,11 @@
 .ev-heat strong { font-size:18px; letter-spacing:-.03em; white-space:nowrap }
 .ev-heat>span { font-size:12px; font-weight:600; gap:3px }
 .ev-heat .icon { width:13px; height:13px; stroke-width:2 }
-.ev-shade-0 { background:#f6f8fc; color:#52617d; box-shadow:inset 0 0 0 1px #e1e7f2 }
-.ev-shade-1 { background:#e2ecff; color:#243c73 }
-.ev-shade-2 { background:#b3cbff; color:#132e6a }
-.ev-shade-3 { background:#4568c6; color:white }
-.ev-shade-4 { background:#183ebf; color:white }
+.ev .ev-shade-0 { background:#f6f8fc; color:#52617d; box-shadow:inset 0 0 0 1px #e1e7f2 }
+.ev .ev-shade-1 { background:#e2ecff; color:#243c73 }
+.ev .ev-shade-2 { background:#b3cbff; color:#132e6a }
+.ev .ev-shade-3 { background:#4568c6; color:white }
+.ev .ev-shade-4 { background:#183ebf; color:white }
 .ev-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .ev-progress { padding:12px 0; justify-content:flex-start; border-bottom:1px solid var(--line); margin-top:0 }
 .ev-progress:last-child { border-bottom:0; padding-bottom:0 }
@@ -239,3 +239,31 @@
   .ev-progress { gap:7px }
   .ev-progress .ev-avatar { width:36px; height:36px }
 }
+
+/* Kalendāra septiņas ailes ietilpst arī šaurā pasākuma kartītē. */
+.ev-month h3,.ev-editor h3 { font-size:16px; margin:18px 0 10px }
+.ev-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px }
+.ev-week>span { text-align:center; font-size:12px; font-weight:650; color:var(--muted); padding:5px 0 }
+.ev-week[data-month]>span { opacity:.55; font-size:14px; padding-top:7px }
+.ev-week .ev-cell { display:grid; place-items:center; gap:0; padding:4px 0; font-size:15px; line-height:1.2; min-height:46px; border-radius:9px }
+.ev-cell small { display:flex; align-items:center; gap:1px; color:inherit; font-size:13px }
+.ev-cell small .icon { width:11px; height:11px }
+.ev-cell:enabled:hover,.ev-cell.ev-current,.ev-cell[data-heat-date][aria-pressed=true] { outline:2px solid var(--blue); outline-offset:1px }
+.ev-cell:disabled { opacity:1; cursor:default }
+.ev-cell:focus-visible { box-shadow:inset 0 0 0 2px var(--ink) }
+.ev .ev-cell[data-state=all],.ev-legend [data-state=all] { color:#095a42; background:#b9f1d5 }
+.ev .ev-cell[data-state=hours],.ev-legend [data-state=hours] { color:#7c4700; background:#ffedab }
+.ev .ev-cell[data-state=none],.ev-legend [data-state=none] { color:#a12539; background:#ffdde1 }
+.ev .ev-cell[data-state=empty],.ev-legend [data-state=empty] { color:var(--muted); background:#edf0f7 }
+.ev-legend,.ev-legend span,.ev-choices,.ev-repeat { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.ev-legend { font-size:12px; color:var(--muted); gap:6px 12px }
+.ev-legend b { border-radius:6px; width:20px; text-align:center; font-size:14px }
+.ev-choices button,.ev-repeat button { font-size:13px; padding:8px 10px; min-height:40px; background:var(--tint); color:var(--blue) }
+.ev-choices button:hover,.ev-repeat button:hover,.ev-choices button[aria-pressed=true] { background:var(--blue); color:white }
+.ev-editor { border-top:1px solid var(--line) }
+.ev-editor>*+*,.ev-editor fieldset { margin-top:12px }
+.ev-editor small { display:block }
+.ev-repeat { align-items:end }
+.ev-repeat label { flex:1 1 125px }
+.ev-repeat select,.ev-repeat button { min-height:44px; padding:8px; font-size:14px }
+#availability .ev-line { flex-wrap:wrap }

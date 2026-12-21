@@ -17,6 +17,9 @@
       </div>
       {% set best = event.best_times|map(attribute='start_at')|list %}
       {% set selected = form.get('start_at') or best|first|default('') %}
+      {% if event.best_times|length > 3 %}
+      <button class="ev-link" type="button" data-more-times aria-expanded="false">Rādīt visus variantus ({{ event.best_times|length }})</button>
+      {% endif %}
       <div class="ev-times">
         {% for option in event.best_times %}
         {% set available = event.participants|rejectattr('nickname', 'in', option.missing)|list %}

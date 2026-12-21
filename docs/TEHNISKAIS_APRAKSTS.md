@@ -44,6 +44,7 @@ Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaici
 ## Aprēķini un datu pārbaude
 
 - **Visa diena.** Ja atzīmēta rūtiņa `all_day`, serveris saglabā `events.duration` kā `NULL`. Katrai dienai ir viena izvēle. Lapa un MCP rāda tikai datumu. MCP laukā `all_day` atgriež `true`, un intervāla beigas ir nākamais datums.
+- **Mēneša kalendārs.** Ātrā izvēle aizpilda tos pašus formas laukus `slots` kā manuālā izvēle. Siltumkartes laukā `day_counts` katram datumam glabā lielāko vienlaikus pieejamo dalībnieču skaitu visam pasākuma ilgumam. Atsevišķo stundu skaitu rāda `heatmap`.
 - **Laiks.** Funkcija `matching.schedule` atrod dalībnieču ID kopu šķēlumu visās pieprasītā intervāla stundās. Ja Līva tiek no 18 līdz 19 un Anna no 19 līdz 20, kopīga divu stundu intervāla nav. Vienādu labāko rezultātu gadījumā atgriež visus intervālus. Tukša iesniegta izvēle nozīmē “netieku”. Neatbildējušās uzskaita atsevišķi.
 - **Balsis.** Kombinācija `(event_id, user_id, idea_id)` ir unikāla. Atkārtota balss aizstāj iepriekšējo. Kad visas ir nobalsojušas par katru ideju, `matching.ranking` sakārto katras kategorijas idejas pēc pozitīvo balsu skaita. Trīs balsis no četrām dod 75 %. Vienāds balsu skaits dod vienādu vietu.
 - **Izmaksas.** Funkcija `matching.costs` summē zināmās cenas personai. Nulle nozīmē bezmaksas piedāvājumu. Ja trūkst cenas, summa ir nepilnīga. Budžets neierobežo atlasi.

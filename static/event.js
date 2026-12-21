@@ -115,3 +115,18 @@ if (decision) {
   updateTime();
   updateCosts();
 }
+
+// Pēc saīsināšanas aktīvais variants paliek redzams.
+for (const toggle of document.querySelectorAll("[data-more-times]")) {
+  const title = toggle.textContent;
+  const list = toggle.nextElementSibling;
+  function expandTimes(open) {
+    toggle.setAttribute("aria-expanded", open);
+    toggle.textContent = open ? "Rādīt mazāk" : title;
+    [...list.children].forEach((row, i) => {
+      row.hidden = !open && i >= 3 && !row.querySelector(":checked");
+    });
+  }
+  toggle.onclick = () => expandTimes(toggle.getAttribute("aria-expanded") !== "true");
+  expandTimes(false);
+}

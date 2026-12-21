@@ -1,41 +1,46 @@
-{# Datumu izvēlne pārslēdz dienas, saglabājot izvēli visā intervālā. #}
-{% macro day_picker(label) %}
-<label class="ev-day">{{ label }}
-  <select data-day>
-    {# Īsais datums ietilpst arī šaurā tālruņa izvēlnē. #}
-    {% for day in event.days %}
-      <option value="{{ day }}">{{ date_label(day) }}</option>
-    {% endfor %}
-  </select>
-</label>
-{% endmacro %}
-
-{# Leģendā un lauciņos izmantojam vienu pieejamības krāsu skalu. #}
+{# Mēneši un nedēļas sākums ir kopīgi pieejamībai un siltumkartei. #}
 {% macro shade(count) -%}
   ev-shade-{{ (4 * count / event.participant_count)|round(0,'ceil')|int }}
 {%- endmacro %}
+{% macro calendar(heat=false) %}
+  {% for title, days in event.months.items() %}
+  <section class="ev-month">
+    <h3>{{ title }}</h3>
+    <div class="ev-week">
+      {% for name in ['P','O','T','C','Pk','S','Sv'] %}<span>{{ name }}</span>{% endfor %}
+    </div>
+    <div class="ev-week" data-month="{{ days[0][:7] }}" data-start="{{ days[0][8:] }}" data-first="{{ event.weekday[days[0]] }}">
+      {% for day in days %}
+      {% if heat %}
+        {% set count = event.day_counts[day] %}
+        <button type="button" class="ev-cell {{ shade(count) }}" data-heat-date="{{ day }}"
+                aria-label="{{ date_label(day) }} · {{ count }} no {{ event.participant_count }}"
+                {% if event.duration is none %}disabled{% endif %}>
+          {{ day[8:]|int }}<small>{{ icon('person') }} {{ count }}</small>
+        </button>
+      {% else %}
+        <button type="button" class="ev-cell" data-availability-date="{{ day }}" data-label="{{ date_label(day) }}"
+                data-weekend="{{ 1 if event.weekday[day] >= 5 else 0 }}">
+          {{ day[8:]|int }}<small aria-hidden="true"></small>
+        </button>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+{% endmacro %}
 {% macro heatmap() %}
-  {% if event.duration is not none %}{{ day_picker('Diena') }}{% endif %}
   <div class="ev-key">
     <span>Pieejamas</span>
     {% for count in range(event.participant_count + 1) %}
       <span class="ev-key-value"><i class="{{ shade(count) }}"></i>{{ count }}</span>
     {% endfor %}
   </div>
-  {% if event.duration is none %}
-  <div class="ev-dates">
-    {% for day in event.days %}
-    {% set count = event.heatmap.get(day, 0) %}
-    <div class="ev-heat {{ shade(count) }}">
-      <strong>{{ short_date(day) }}</strong>
-      <span>{{ icon('person') }} {{ count }} no {{ event.participant_count }}</span>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
+  {{ calendar(true) }}
+  {% if event.duration is not none %}
   {% for day in event.days %}
   <fieldset data-date="{{ day }}">
-    <legend class="ev-sr">{{ date_label(day) }}</legend>
+    <legend>{{ date_label(day) }} · pieejamība pa stundām</legend>
     <div class="ev-heat-grid">
       {% for hour in range(8,23) %}
       {% set slot = day ~ 'T%02d:00'|format(hour) %}
@@ -54,21 +59,37 @@
 {% macro availability() %}
 <details class="ev-box" id="availability" {% if not event.submitted %}open{% endif %}>
   <summary>{{ 'Mana pieejamība · labot' if event.submitted else 'Kad tu tiec?' }}</summary>
-  <form method="post" action="{{ path }}/availability" data-days {% if event.duration is none %}data-all-day{% endif %}>
+  <form method="post" action="{{ path }}/availability" data-days {% if event.duration is none %}data-all-day{% endif %} {% if event.submitted %}data-submitted{% endif %}>
     {{ token() }}
+    <p>Spied uz datuma, lai atzīmētu visu dienu. Spied vēlreiz, lai atceltu.{% if event.duration is not none %} Stundas precizē zem kalendāra pēc Rīgas laika.{% endif %}</p>
+    <div class="ev-choices">
+      <button type="button" data-quick="all">Tieku visās dienās</button>
+      <button type="button" data-quick="weekend">Tikai brīvdienās</button>
+      <button type="button" data-quick="clear">Notīrīt visu</button>
+    </div>
+    <div class="ev-legend">
+      <span><b data-state="all">✓</b> Tieku visu dienu</span>
+      {% if event.duration is not none %}<span><b data-state="hours">◷</b> Tieku noteiktās stundās</span>{% endif %}
+      <span><b data-state="none">×</b> Netieku</span>
+      <span><b data-state="empty">○</b> Vēl neesmu atzīmējusi</span>
+    </div>
+    {{ calendar() }}
     {% if event.duration is none %}
-    <p>Atzīmē datumus, kuros tiec visu dienu pēc Rīgas laika.</p>
-    <div class="ev-dates">
+    <div data-date-inputs>
       {% for day in event.days %}
-      <label class="slot">
-        <input type="checkbox" name="slots" value="{{ day }}" aria-label="{{ date_label(day) }}" {% if day in event.slots %}checked{% endif %}>
-        <span>{{ short_date(day) }}</span>
-      </label>
+      <label class="row"><input type="checkbox" name="slots" value="{{ day }}" {% if day in event.slots %}checked{% endif %}>{{ date_label(day) }}</label>
       {% endfor %}
     </div>
     {% else %}
-    <p>Atzīmē brīvās stundas ar pieskārienu vai velkot. Nospied vēlreiz, lai atceltu. Izmanto Rīgas laiku.</p>
-    {{ day_picker('Diena') }}
+    <section class="ev-editor">
+      <h3 data-detail-date></h3>
+      <div class="ev-choices">
+        <button type="button" data-mode="all">Visu dienu</button>
+        <button type="button" data-mode="hours">Noteiktās stundās</button>
+        <button type="button" data-mode="none">Netieku</button>
+      </div>
+      <div data-hour-panel>
+        <p>Atzīmē stundas ar pieskārienu vai velkot.</p>
     {# Katras stundas vērtībā iekļaujam arī datumu. #}
     {% for day in event.days %}
     <fieldset data-date="{{ day }}">
@@ -84,9 +105,22 @@
       </div>
     </fieldset>
     {% endfor %}
+      </div>
+      <div class="ev-repeat">
+        <label>Piemērot izvēli
+          <select data-scope>
+            <option value="day">Šai dienai</option>
+            <option value="work">Darbdienām</option>
+            <option value="weekend">Brīvdienām</option>
+            <option value="all">Visām dienām</option>
+          </select>
+        </label>
+        <button class="soft" type="button" data-apply-hours>Piemērot</button>
+      </div>
+      <small role="status" data-applied></small>
+    </section>
     {% endif %}
-    {# Arī tukša izvēle ir iesniegta atbilde. #}
-    <p>Ja netiec nevienā dienā, saglabā tukšu izvēli.</p>
+    <p>Pēc saglabāšanas neatzīmētās dienas nozīmē “Netieku”.</p>
     <div class="ev-line"><button class="ev-action">Saglabāt pieejamību</button>
       <strong data-count aria-live="polite"></strong></div>
   </form>
@@ -95,6 +129,9 @@
 <section class="ev-box">
   <h2>{{ 'Labākie datumi' if event.duration is none else 'Labākie laiki' }} · {{ duration_label(event.duration) }}</h2>
   {% if waiting %}<p>Vēl neatbildēja — {{ waiting|join(', ') }}</p>{% endif %}
+  {% if event.best_times|length > 3 %}
+    <button class="ev-link" type="button" data-more-times aria-expanded="false">Rādīt visus variantus ({{ event.best_times|length }})</button>
+  {% endif %}
   <div class="ev-times">
     {% for option in event.best_times %}
     <div class="ev-line ev-progress">

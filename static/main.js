@@ -59,30 +59,135 @@ if (copy) {
   });
 }
 
-// Slēpjam citu dienu laukus, bet atstājam to vērtības nosūtāmajā formā.
-for (const group of document.querySelectorAll("[data-days]")) {
-  const picker = group.querySelector("[data-day]");
-  if (!picker) continue;
-  function showDay() {
-    for (const day of group.querySelectorAll("[data-date]")) {
-      day.hidden = day.dataset.date !== picker.value;
-    }
+// Aizpildām mēnesi ar neaktīviem datumiem ārpus pasākuma intervāla.
+for (const grid of document.querySelectorAll("[data-month]")) {
+  const first = Number(grid.dataset.start);
+  // Atkāpjamies no pirmā pieejamā datuma līdz mēneša pirmajam datumam.
+  const start = (Number(grid.dataset.first) + 7 - (first - 1) % 7) % 7;
+  const last = first + grid.childElementCount - 1;
+  const end = new Date(grid.dataset.month + "-01T12:00");
+  end.setMonth(end.getMonth() + 1, 0);
+  function muted(n) {
+    const cell = document.createElement("span");
+    cell.textContent = n;
+    cell.setAttribute("aria-hidden", "true");
+    return cell;
   }
-  picker.addEventListener("change", showDay);
-  showDay();
+  for (let n = first - 1; n >= 1; n--) grid.prepend(muted(n));
+  for (let n = last + 1; n <= end.getDate(); n++) grid.append(muted(n));
+  grid.firstElementChild.style.gridColumnStart = start + 1;
 }
 
-// Saskaitām arī stundas pašlaik neredzamajās dienās.
-const availability = document.querySelector("form[data-days]");
-function countSlots() {
-  const count = availability.querySelectorAll("input[name=slots]:checked").length;
-  availability.querySelector("[data-count]").textContent =
-    !count ? "Netieku" : availability.hasAttribute("data-all-day")
-      ? "Datumi: " + count : "Izvēlēts " + count + " h";
+// Pārslēdzot dienu, pārējo dienu ievades saglabājas formā.
+function showDate(group, date) {
+  for (const day of group.querySelectorAll("[data-date]")) {
+    day.hidden = day.dataset.date !== date;
+  }
 }
-if (availability) {
-  availability.addEventListener("change", countSlots);
-  countSlots();
+const heatDays = [...document.querySelectorAll("[data-heat-date]:enabled")];
+for (const button of heatDays) {
+  button.onclick = () => {
+    showDate(button.closest("[data-days]"), button.dataset.heatDate);
+    for (const other of heatDays) other.setAttribute("aria-pressed", other === button);
+  };
+}
+heatDays[0]?.click();
+
+const availability = document.querySelector("form[data-days]");
+if (availability) setupAvailability(availability);
+
+function setupAvailability(form) {
+  const allDay = form.hasAttribute("data-all-day");
+  if (allDay) form.querySelector("[data-date-inputs]").hidden = true;
+  const days = [...form.querySelectorAll("[data-availability-date]")];
+  const modes = [...form.querySelectorAll("[data-mode]")];
+  const scope = form.querySelector("[data-scope]");
+  const message = form.querySelector("[data-applied]");
+  const states = {
+    all: ["✓", "Tieku visu dienu"], hours: ["◷", "Tieku noteiktās stundās"],
+    none: ["×", "Netieku"], empty: ["○", "Vēl neesmu atzīmējusi"]
+  };
+  let current = days[0];
+  const slots = new Map();
+  for (const button of days) {
+    const date = button.dataset.availabilityDate;
+    slots.set(button, [...form.querySelectorAll('input[name=slots][value^="' + date + '"]')]);
+    button.dataset.state = form.hasAttribute("data-submitted") ? "none" : "empty";
+    button.onclick = () => {
+      current = button;
+      if (scope) scope.value = "day";
+      // Daļēji aizpildītu dienu atveram, nezaudējot atzīmētās stundas.
+      const state = button.dataset.state;
+      if (state !== "hours") fill(button, state === "all" ? "none" : "all");
+      refresh();
+    };
+  }
+  function fill(button, state) {
+    for (const input of slots.get(button)) input.checked = state === "all";
+    button.dataset.state = state;
+  }
+  function refresh(editHours = false) {
+    let count = 0;
+    for (const button of days) {
+      const inputs = slots.get(button);
+      const n = inputs.filter(input => input.checked).length;
+      const state = n === inputs.length ? "all" : n ? "hours" :
+        button.dataset.state === "empty" ? "empty" : "none";
+      button.dataset.state = state;
+      button.querySelector("small").textContent = states[state][0];
+      button.setAttribute("aria-label", button.dataset.label + " · " + states[state][1]);
+      button.setAttribute("aria-pressed", n === inputs.length ? "true" : n ? "mixed" : "false");
+      button.classList.toggle("ev-current", !allDay && button === current);
+      if (n) count++;
+    }
+    form.querySelector("[data-count]").textContent = count ? "Datumi: " + count : "Netieku";
+    if (allDay) return;
+    message.textContent = "";
+    showDate(form, current.dataset.availabilityDate);
+    form.querySelector("[data-detail-date]").textContent = current.dataset.label;
+    const mode = editHours ? "hours" : current.dataset.state;
+    form.querySelector("[data-hour-panel]").hidden = mode !== "hours";
+    for (const button of modes) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+  }
+  for (const button of form.querySelectorAll("[data-quick]")) {
+    button.onclick = () => {
+      const action = button.dataset.quick;
+      for (const day of days) {
+        const free = action === "all" || (action === "weekend" && day.dataset.weekend === "1");
+        fill(day, free ? "all" : action === "clear" ? "empty" : "none");
+      }
+      refresh();
+    };
+  }
+  for (const button of modes) {
+    button.onclick = () => {
+      const mode = button.dataset.mode;
+      if (mode !== "hours") fill(current, mode);
+      else if (current.dataset.state === "all") fill(current, "empty");
+      refresh(mode === "hours");
+    };
+  }
+  if (scope) {
+    form.querySelector("[data-apply-hours]").onclick = () => {
+      const source = slots.get(current);
+      let count = 0;
+      for (const day of days) {
+        const weekend = day.dataset.weekend === "1";
+        if (scope.value === "day" && day !== current || scope.value === "work" && weekend ||
+            scope.value === "weekend" && !weekend) continue;
+        slots.get(day).forEach((input, i) => { input.checked = source[i].checked; });
+        day.dataset.state = current.dataset.state;
+        count++;
+      }
+      refresh();
+      message.textContent = count ? "Izvēle piemērota. Datumu skaits: " + count : "Šādu datumu intervālā nav.";
+    };
+  }
+  form.addEventListener("change", event => {
+    if (event.target.name === "slots") refresh(true);
+  });
+  form.addEventListener("slot-change", () => refresh(true));
+  refresh();
 }
 
 // Pirmā šūna nosaka, vai velkot atzīmējam vai noņemam stundas.
@@ -104,7 +209,7 @@ for (const grid of document.querySelectorAll("[data-grid]")) {
     drag.moved = true;
     drag.input.checked = drag.checked;
     input.checked = drag.checked;
-    countSlots();
+    availability.dispatchEvent(new Event("slot-change"));
   });
 
   // Viens pieskāriens maina vienu šūnu. Tastatūru apstrādā pārlūks.
@@ -112,7 +217,7 @@ for (const grid of document.querySelectorAll("[data-grid]")) {
     if (!drag || !event.isPrimary) return;
     if (!drag.moved) drag.input.checked = drag.checked;
     drag = null;
-    countSlots();
+    availability.dispatchEvent(new Event("slot-change"));
   });
   grid.addEventListener("pointercancel", () => { drag = null; });
   grid.addEventListener("click", event => {
