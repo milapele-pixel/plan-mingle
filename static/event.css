@@ -1,0 +1,218 @@
+/* Pasākuma lapas kopīgais izkārtojums un pogas. */
+.ev { font-size:15px }
+.ev [hidden] { display:none!important }
+.ev-line,.ev-answered,.ev-faces,.ev-count,.ev-action,.ev-budget,.ev-item,.ev-card {
+  display:flex; align-items:center; gap:12px
+}
+.ev-line { justify-content:space-between }
+.ev-line .icon { vertical-align:middle }
+.ev-head { margin-bottom:26px }
+.ev-head p,.ev-item p { margin-top:6px }
+.ev-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
+.ev-box,.ev-guests,.ev-item { padding:24px; background:white; border-radius:17px }
+.ev-box> * + *,.ev-group> * + *,.ev-box form> * + *,.ev-preview> * + * { margin-top:13px }
+/* Vertikālo atstarpi lietojam tikai vienas ailes ietvaros. */
+.ev-responses .ev-box+.ev-box,.ev-responses,.ev-more,.ev-group+.ev-group { margin-top:22px }
+.ev-action { justify-content:center; border-radius:10px; min-height:50px; background:var(--blue);
+  color:white; padding:12px 22px; font-size:16px; font-weight:700; gap:8px }
+.ev-action:hover { background:#1739c4; color:white; text-decoration:none }
+.ev-copy,.ev-link { padding:0; color:var(--blue); background:none; min-height:28px; font-size:14px; flex:none }
+.ev-copy { color:var(--muted) }
+.ev-copy:hover,.ev-link:hover { color:var(--blue); background:none; text-decoration:underline }
+.ev-mobile,.ev-preview,.ev-tabs,.ev-next { display:none }
+.ev summary { font-weight:700; cursor:pointer }
+.ev .ev-box>summary { font-size:18px; letter-spacing:-.03em }
+.ev summary:hover { color:var(--blue) }
+.ev p,.ev-count,.ev-answered,.ev-card { font-size:14px }
+.ev-answered { font-weight:650 }
+.ev-avatar { width:46px; height:46px; border-radius:50%; object-fit:cover; flex:none }
+.ev-faces { gap:0; padding-left:9px; flex:none }
+.ev-faces .ev-avatar { width:34px; height:34px; margin-left:-9px; border:2px solid white }
+.ev-count .ev-avatar { width:26px; height:26px }
+.ev-count { gap:6px; color:var(--muted); margin-top:4px; font-size:13px }
+
+/* Laika kartītes un dalībnieču foto. */
+.ev-times { overflow:auto; max-height:320px; scrollbar-width:thin }
+.ev-times .ev-card+.ev-card { margin-top:12px }
+.ev-card { border:1px solid var(--line); padding:10px 12px; border-radius:14px; background:white; font-weight:400 }
+.ev label.ev-card { cursor:pointer }
+.ev label.ev-card:hover { border-color:var(--blue) }
+.ev .ev-card input[type=radio] { appearance:none; padding:0; width:19px; height:19px; min-height:0;
+  flex:none; margin:0 0 0 auto; border:1.5px solid #93a6ce; border-radius:50%; cursor:pointer; background:white }
+.ev .ev-card input[type=radio]:checked { border:5px solid var(--blue) }
+.ev-card:has(:checked) { border-color:var(--blue); background:#edf3ff; box-shadow:inset 0 0 0 1px var(--blue) }
+.ev-card:focus-within { outline:2px solid var(--blue); outline-offset:-3px }
+.ev-card>span>strong { font-size:18px }
+.ev-date { display:grid; place-content:center; flex:none; width:56px; height:60px; line-height:1;
+  background:var(--bg); font-size:23px; font-weight:750; border-radius:10px; text-align:center }
+.ev-date small { text-transform:uppercase; color:inherit; margin-top:5px; font-size:11px; letter-spacing:.04em }
+.ev-preview .ev-date,.ev-card:has(:checked) .ev-date { background:var(--blue); color:white }
+.ev-alternative { font-size:14px; color:var(--blue) }
+.ev-alternative .ev-times { margin-top:10px; color:var(--ink) }
+.ev-people,.ev-final-people { display:flex; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:10px }
+.ev-people>div { display:grid; justify-items:center; font-size:14px; font-weight:600; gap:6px }
+.ev-away { opacity:.5 }
+.ev-box [data-fit] { margin-top:24px }
+
+/* Rezultātu vietas, atbalsta joslas un budžeta kopsavilkums. */
+.ev-ranking:only-child { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr)); gap:20px }
+.ev-ranking:only-child .ev-group { margin:0 }
+.ev-ranking:only-child p { grid-column:1/-1 }
+.ev-photo { width:60px; height:60px; flex:none; object-fit:cover; border-radius:10px }
+.ev-data { flex:1 }
+.ev-data small { display:block; font-size:12px }
+.ev-data b,.ev-ballot .ev-line>strong { color:var(--blue); flex:none }
+.ev-data .ev-line { gap:5px }
+.ev progress { display:block; width:100%; overflow:hidden; appearance:none; border:none;
+  background:var(--line); border-radius:12px; height:6px; accent-color:var(--blue); margin-block:5px }
+.ev progress::-webkit-progress-bar { background:var(--line) }
+.ev progress::-webkit-progress-value { background:var(--blue); border-radius:12px }
+.ev progress::-moz-progress-bar { background:var(--blue) }
+.ev-budget { background:var(--lime); margin-top:22px; padding:20px 24px; border-radius:16px; justify-content:space-between }
+.ev-budget output,.ev-budget output>span { display:flex; align-items:center; flex-wrap:wrap; gap:9px }
+.ev-budget output { padding:0; background:none }
+.ev-budget b,.ev-sum b { font-size:29px; letter-spacing:-.04em }
+.ev-budget small { color:inherit; font-size:14px; margin-left:14px }
+.ev-budget .ev-action { flex:none }
+.ev .ev-warn { background:#ffebd4; color:#8d370b }
+.ev p.ev-warn { margin-top:12px; padding:14px; border-radius:12px }
+.ev-note { margin-top:12px }
+
+/* Apstiprinātais pasākums. */
+.ev-final { grid-template-columns:1.3fr 1fr; gap:28px; align-items:start }
+.ev-hero { padding:24px; border-radius:16px; background:var(--lime); margin-bottom:26px }
+.ev-hero h2 { font-size:29px; margin:14px 0 8px }
+.ev-tick { display:inline-grid; place-items:center; border:1.5px solid currentColor; width:15px;
+  height:15px; border-radius:50%; font-size:10px; margin-right:4px; vertical-align:middle }
+.ev-guests { overflow:hidden; padding:0 22px 10px }
+.ev-cover { max-width:none; width:calc(100% + 44px); aspect-ratio:1.61; object-fit:cover; margin:0 -22px 20px }
+.ev-final-people { display:block; margin-top:6px }
+.ev-final-people>div { display:flex; align-items:center; gap:12px; padding:12px 0 }
+.ev-final-people>div+div { border-top:1px solid var(--line) }
+.ev-final-people .ev-tick { margin-left:auto; color:#068261 }
+.ev-item { padding:14px; gap:18px; margin-top:14px }
+.ev-item>div>small { color:var(--blue); font-weight:700; font-size:14px }
+.ev-item h3 { margin:7px 0 }
+.ev-item div>span { color:var(--muted); font-size:14px }
+.ev-final .ev-photo { width:24%; height:96px }
+.ev-jump { display:grid; flex:none; place-items:center; background:var(--tint); margin-left:auto;
+  width:46px; height:44px; border-radius:10px; font-size:22px }
+.ev-sum { margin:20px 0 12px; padding:16px 0; border-top:1px solid #c9d5ea }
+.ev-more>summary { margin-bottom:12px }
+
+/* Pieejamības režģis, siltumkarte un balsošana. */
+.ev-hours { display:grid; grid-template-columns:repeat(auto-fit,minmax(68px,1fr)); gap:7px }
+.ev-hours[data-grid] { touch-action:none; user-select:none }
+.ev fieldset { border:0; padding:0 }
+.ev legend { padding:0; margin-bottom:8px; color:var(--muted); font-size:14px }
+.ev-day { display:grid; gap:6px }
+.ev-day select { width:100% }
+.ev .slot { position:relative; cursor:pointer; display:block }
+.ev .slot input { position:absolute; opacity:0; padding:0; width:100%; height:100%; margin:0; cursor:pointer }
+.ev .slot span,.ev-heat { display:block; border:1px solid var(--line); font-variant-numeric:tabular-nums;
+  text-align:center; font-size:14px; border-radius:10px; padding:13px 2px }
+.ev .slot input:focus-visible+span { outline:3px solid var(--ink); outline-offset:2px }
+.ev .slot input:checked+span,.ev-shade-4 { color:white; background:var(--blue) }
+.ev .slot:hover span { border-color:var(--blue) }
+.ev-heat strong { display:block; font-size:18px }
+.ev-shade-1 { background:#edf2ff }
+.ev-shade-2 { background:#ccdcff }
+.ev-shade-3 { background:#9db6ff }
+.ev-progress { padding:12px 0; justify-content:flex-start; border-bottom:1px solid var(--line); margin-top:0 }
+.ev-progress:last-child { border-bottom:0; padding-bottom:0 }
+.ev-progress small { margin-left:auto }
+.ev-ballot .ev-photo { width:100%; height:auto; aspect-ratio:1.65; border-radius:14px }
+.ev-voting { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.ev-voting [value="0"] { background:var(--tint); color:var(--blue) }
+.ev-voting button { padding-inline:5px }
+.ev-voting [value="0"]:hover { background:#d3e2ff }
+.ev-responses { align-items:start }
+.ev #vote { scroll-margin-top:16px }
+@media (min-width:801px) and (max-width:1080px) {
+  .ev-columns { gap:14px }
+  .ev-box,.ev-hero { padding:14px }
+  .ev-card,.ev-item { gap:8px; padding:9px }
+  .ev-photo { width:44px; height:50px }
+  .ev-people .ev-avatar { width:36px; height:36px }
+  .ev-data .ev-line { flex-wrap:wrap }
+  .ev .ev-action { font-size:14px; padding-inline:12px }
+  .ev-count { flex-wrap:wrap }
+  .ev-final { grid-template-columns:1fr 1fr }
+  .ev-answered { flex-wrap:wrap }
+}
+
+/* Telefonā rezultātu formas cilnes pārslēdz vienu un to pašu izvēli. */
+@media (max-width:800px) {
+  .ev-head { margin-bottom:19px }
+  .ev-head .ev-action,.ev-answered,.ev-cover,.ev-final-people .ev-tick,.ev-final-people small { display:none }
+  .ev h2 { font-size:19px }
+  .ev h3 { font-size:17px }
+  .ev-columns,.ev-ranking:only-child { display:block }
+  .ev-columns>div+div,.ev-responses .ev-box+.ev-box,.ev-ranking:only-child .ev-group+.ev-group { margin-top:16px }
+  .ev-hero .ev-mobile { display:block }
+  .ev a.ev-mobile,.ev .ev-action { display:flex; width:100% }
+  .ev .ev-next { display:none }
+  .ev-box { padding:16px }
+  .ev-decisions .ev-box { padding:0; background:none }
+
+  .ev-card { padding:10px; gap:10px; border-color:transparent }
+  .ev-card>span>strong { font-size:17px }
+  .ev-date { width:52px; height:56px; font-size:22px }
+  .ev-data small { font-size:12px }
+  .ev-photo { width:52px; height:52px }
+  .ev-group> * + *,.ev-times .ev-card+.ev-card { margin-top:9px }
+  .ev-group+.ev-group { margin-top:19px }
+  .ev-result { padding:8px 10px }
+  .ev-data .ev-line { gap:3px }
+  .ev-times { max-height:310px }
+  .ev-count { font-size:12px }
+  .ev-count .ev-avatar { width:24px; height:24px }
+  .ev-people { padding-inline:5px }
+  .ev-budget { display:grid; border-radius:12px; padding:0; background:none; gap:18px }
+  .ev .ev-budget.ev-warn { background:none }
+  .ev-budget output { border-radius:12px; padding:14px 16px; background:var(--lime); justify-content:space-between; gap:4px }
+  .ev-budget.ev-warn output { background:#ffebd4 }
+  .ev-budget b,.ev-sum b { font-size:24px }
+  .ev-budget small { flex:1 0 100%; margin-left:0 }
+  .ev-note { font-size:13px }
+  #confirm[data-view] .ev-tabs { display:grid; grid-template-columns:repeat(3,1fr); background:#e4e9f4;
+    padding:4px; border-radius:11px; margin-bottom:21px }
+  .ev-tabs button { font-size:14px; padding:5px; background:none; color:var(--ink); min-height:40px; border-radius:8px }
+  .ev-tabs [aria-pressed=true] { background:var(--ink); color:white }
+  #confirm[data-view]:not([data-view=time]) #ev-time,
+  #confirm[data-view]:not([data-view=ranking]) #ev-ranking,
+  #confirm[data-view=time] .ev-budget,
+  #confirm[data-view]:not([data-view=preview]) .ev-note,
+  #confirm[data-view=ranking] .ev-budget button { display:none }
+  #confirm[data-view=time] .ev-next[data-go=ranking],
+  #confirm[data-view=ranking] .ev-next[data-go=preview] { display:flex; margin-top:22px }
+  #confirm[data-view=preview] .ev-preview { display:block }
+  .ev-preview .ev-date { width:54px }
+  .ev-preview button { margin-left:auto; min-width:34px; min-height:42px }
+  .ev-preview .ev-photo { width:62px; height:62px }
+  .ev-hero { padding:0; display:grid; grid-template-columns:1.75fr 1fr; overflow:hidden; margin-bottom:20px }
+  .ev-hero>div { padding:16px 8px 16px 16px; font-size:14px }
+  .ev-hero img { width:100%; height:100%; object-fit:cover }
+  .ev-hero h2.ev-mobile { margin:8px 0 16px; font-size:22px }
+  .ev-hero h2:not(.ev-mobile) { font-size:16px; letter-spacing:-.02em; margin:0 0 5px }
+  .ev-item { padding:9px; gap:12px; margin-top:10px; border-radius:13px }
+  .ev-item h3 { font-size:16px; margin:4px 0 }
+  .ev-item>div>small,.ev-item div>span { font-size:13px }
+  .ev-final .ev-photo { width:65px; height:65px }
+  .ev-jump { width:40px; height:42px }
+  .ev-sum { padding:0 3px 14px; border:0; border-bottom:1px solid var(--line); margin:14px 0 }
+  .ev-guests { background:none; padding:0; margin:15px 0 21px }
+  .ev-final-people { display:flex; gap:9px; margin-top:13px }
+  .ev-final-people>div { padding:0; flex-direction:column; gap:7px; font-size:14px }
+  .ev-final-people>div+div { border:0 }
+  .ev-more { margin-top:17px }
+  .ev form[data-days] .ev-line { flex-direction:column-reverse }
+}
+@media (max-width:370px) {
+  .ev .ev-card { gap:6px; padding:8px }
+  .ev-people .ev-avatar,.ev-final-people .ev-avatar { width:40px; height:40px }
+  .ev-data .ev-line { flex-wrap:wrap }
+  .ev .ev-action { padding-inline:8px; font-size:15px }
+  .ev-progress { gap:7px }
+  .ev-progress .ev-avatar { width:36px; height:36px }
+}

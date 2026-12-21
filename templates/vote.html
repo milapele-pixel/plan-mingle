@@ -3,26 +3,26 @@
 {% for idea in event.ideas %}
   {% if current.index is none and idea.liked is none %}{% set current.index = loop.index0 %}{% endif %}
 {% endfor %}
-<section class="panel stack ballot" id="vote">
-  <div class="between"><h2>Balsošana</h2><span class="tag">Tavas balsis {{ event.voted_count }}/{{ event.idea_count }}</span></div>
-  <progress max="{{ event.idea_count }}" value="{{ event.voted_count }}" aria-label="Balsojuma progress"></progress>
+<section class="ev-box ev-ballot" id="vote">
   {% if current.index is not none and 0 <= current.index < event.ideas|length %}
   {% set idea = event.ideas[current.index] %}
-  {{ picture(idea) }}
-  <div class="between"><h3>{{ idea.title }}</h3><strong>{{ money(idea.price) }}</strong></div>
+  <div class="ev-line"><h2>Balsošana</h2><strong>Tavas balsis {{ event.voted_count }}/{{ event.idea_count }}</strong></div>
+  <progress max="{{ event.idea_count }}" value="{{ event.voted_count }}" aria-label="Balsojuma progress"></progress>
+  {{ photo(idea) }}
+  <div class="ev-line"><h2>{{ idea.title }}</h2><strong>{{ price(idea.price) }}</strong></div>
   <p>{{ 'Aktivitāte' if idea.category == 'activity' else 'Ēdināšana' }} · {{ idea.city }} · {{ idea.author }}
     {% if idea.url %}· <a href="{{ idea.url }}" target="_blank" rel="noopener noreferrer">Atvērt saiti ↗</a>{% endif %}
   </p>
-  {% if idea.liked is not none %}<p>Iepriekš izvēlējies “{{ 'Gribu' if idea.liked else 'Negribu' }}”.</p>{% endif %}
+  {% if idea.liked is not none %}<p>Iepriekšējā izvēle — “{{ 'Gribu' if idea.liked else 'Negribu' }}”.</p>{% endif %}
   {# Nospiestā poga nosaka, kuru vērtību nosūtīt. #}
-  <form method="post" action="{{ path }}/vote" class="voting">
+  <form method="post" action="{{ path }}/vote" class="ev-voting">
     {{ token() }}
     <input type="hidden" name="idea_id" value="{{ idea.id }}">
-    <button class="soft" name="liked" value="0">{{ icon('cross') }} Negribu</button>
-    <button name="liked" value="1">{{ icon('heart') }} Gribu</button>
+    <button class="ev-action" name="liked" value="0">{{ icon('cross') }} Negribu</button>
+    <button class="ev-action" name="liked" value="1">{{ icon('heart') }} Gribu</button>
   </form>
   {% elif not event.complete %}<p>Tu esi nobalsojusi. Rezultātus redzēsi, kad būs atbildējušas visas dalībnieces.</p>
-  {% else %}<a href="#results">Skatīt rezultātus ↓</a>{% endif %}
+  {% endif %}
   {% if event.voted_count %}
   <details>
     <summary>Labot iepriekšējo balsi</summary>

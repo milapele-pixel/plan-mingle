@@ -1,42 +1,93 @@
 {% extends 'base.html' %}
 {% block title %}Plānot pasākumu{% endblock %}
+{% block mobile_actions %}<a class="plain" href="/events" aria-label="Atcelt">{{ icon('close') }}</a>{% endblock %}
 {% block content %}
-<h1>Plānot pasākumu</h1>
-<p>Pasākumā iekļausim visu dalībnieču idejas izvēlētajā pilsētā un kategorijā. Budžets ir informatīvs.</p>
-{# Pēc kļūdas formu aizpildām ar jau ievadītajām vērtībām. #}
-<form method="post" action="/events/new" class="panel fields">
+<h1 class="desktop">Plānot pasākumu</h1>
+<form method="post" action="/events/new" id="plan" data-step="1">
   {{ token() }}
-  <label class="full">Pasākuma nosaukums *<input name="title" value="{{ form.get('title') or '' }}" required maxlength="120"></label>
-  <label class="full">Apraksts<textarea name="description" maxlength="2000">{{ form.get('description') or '' }}</textarea></label>
-  {# Organizatore vienmēr piedalās. Pārējās dalībnieces var atzīmēt. #}
-  <fieldset class="full">
-    <legend>Dalībnieces</legend>
-    <div class="people">
-      {% set selected = form.getlist('participant_ids') if form.getlist is defined else form.get('participant_ids', []) %}
-      {% for person in users %}
-      <label class="choice">
-        <input type="checkbox" name="participant_ids" value="{{ person.id }}"
-          {% if person.id == user.id %}checked disabled{% elif person.id|string in selected|map('string')|list %}checked{% endif %}>
-        <span class="avatar">{{ person.avatar }}</span>{{ person.nickname }}{% if person.id == user.id %} (tu){% endif %}
-      </label>
-      {% endfor %}
+  <div class="steps mobile"><span></span><progress max="3" value="1"></progress></div>
+  {# Pirmajā solī norādām, kur un ko darīsim. #}
+  <section class="panel editor" data-stage="1">
+    <h2>Par pasākumu</h2>
+    <label>Nosaukums<input name="title" value="{{ form.get('title') or '' }}" required maxlength="120" placeholder="Meiteņu vakars"></label>
+    <label>Apraksts<textarea rows="2" name="description" maxlength="2000" placeholder="Ko darīsim kopā?">{{ form.get('description') or '' }}</textarea></label>
+    {{ city_field(form.get('city')) }}
+    <fieldset>
+      <legend>Pasākuma veids</legend>
+      <div class="options kinds">
+        {% for key, name in [('food','Ēdināšana'),('activity','Aktivitāte'),('both','Aktivitāte + ēdināšana')] %}
+        <label><input type="radio" name="category" value="{{ key }}" required {% if form.get('category','both') == key %}checked{% endif %}>
+          <span>{{ icon('layers' if key == 'both' else key) }}{{ name }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </section>
+  {# Otrajā solī izvēlamies laiku, budžetu un dalībnieces. #}
+  <section class="panel editor" data-stage="2">
+    <h2>Laiks un dalībnieces</h2>
+    <div class="pair" data-dates>
+      <label>No<input type="date" name="start_date" value="{{ form.get('start_date') or '' }}" required></label>
+      <label>Līdz<input type="date" name="end_date" value="{{ form.get('end_date') or '' }}" required></label>
     </div>
-  </fieldset>
-  {# Pilsēta un kategorija nosaka ideju atlasi. #}
-  <label>Pilsēta *<input name="city" value="{{ form.get('city') or '' }}" required maxlength="80"></label>
-  <label>Pasākuma veids *
-    <select name="category" required>
-      {% for key, name in [('both','Aktivitāte un ēdināšana'),('activity','Aktivitāte'),('food','Ēdināšana')] %}
-      <option value="{{ key }}" {% if form.get('category') == key %}selected{% endif %}>{{ name }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  {# Pasākuma robežas, ilgums un neobligātais budžets. #}
-  <p class="full">Izvēlies līdz 31 dienai, ieskaitot sākuma un beigu datumu.</p>
-  <label>No *<input type="date" name="start_date" value="{{ form.get('start_date') or '' }}" required></label>
-  <label>Līdz *<input type="date" name="end_date" value="{{ form.get('end_date') or '' }}" required></label>
-  <label>Ilgums stundās *<input type="number" name="duration" min="1" max="15" value="{{ form.get('duration', 3) }}" required></label>
-  <label>Budžets personai (€)<input type="number" name="budget" min="0" step="0.01" value="{{ form.get('budget') or '' }}"></label>
-  <div class="full row"><button>Izveidot pasākumu</button><a href="/ideas">Manas idejas</a></div>
+    <label data-open hidden>Datumu intervāls<span class="control">{{ icon('calendar') }}
+      <button type="button" aria-haspopup="dialog">Izvēlies datumus</button>{{ icon('down') }}
+    </span></label>
+    <label>Ilgums<span class="control">{{ icon('clock') }}
+      <select name="duration" required>
+        {% for hour in range(1,16) %}<option value="{{ hour }}" {% if form.get('duration',3)|int == hour %}selected{% endif %}>{{ hour }} {{ 'stunda' if hour == 1 else 'stundas' }}</option>{% endfor %}
+      </select>
+      {{ icon('down') }}
+    </span></label>
+    <label><span>Budžets personai <small> · nav obligāti</small></span>
+      <span class="control">{{ icon('wallet') }}<input type="number" name="budget" min="0" step="0.01" value="{{ form.get('budget') or '' }}"><b>€</b></span>
+    </label>
+    <div class="members">
+      <div class="between"><h3>Dalībnieces</h3><strong data-counter></strong></div>
+      <div class="invitees">
+        {% set selected = form.getlist('participant_ids') if form.getlist is defined else form.get('participant_ids', []) %}
+        {% for person in users %}
+        <label>
+          <input type="checkbox" name="participant_ids" value="{{ person.id }}" {% if person.id == user.id %}checked disabled{% elif person.id|string in selected|map('string')|list %}checked{% endif %}>
+          {{ avatar(person) }}<span>{{ person.nickname }}</span>
+          <i aria-hidden="true">{% if person.id == user.id %}★{% else %}{{ icon('check') }}{% endif %}</i>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {# Priekšskatījumā redzamas tikai izvēlētās dalībnieces. #}
+  <section class="stack" hidden data-stage="3">
+    <h2>Pārbaudi ielūgumu</h2>
+    <div class="invitation">
+      <div><div class="row">{{ icon('pin') }}<span data-city></span></div>
+        <h2 data-title></h2><p data-category></p></div>
+      <img src="/static/photos/friends.jpg" alt="">
+    </div>
+    <div class="panel summary">
+      <div class="between"><span>{{ icon('calendar') }} Datumi</span><strong data-range></strong></div>
+      <div class="between"><span>{{ icon('clock') }} Ilgums</span><strong data-duration></strong></div>
+      <div class="between"><span>{{ icon('wallet') }} Budžets personai</span><strong data-budget-text></strong></div>
+    </div>
+    <div class="between"><h3>Dalībnieces</h3><button class="plain" type="button" data-edit aria-label="Mainīt dalībnieces">{{ icon('edit') }}</button></div>
+    <div class="invitees" data-guests></div>
+    <p>Pēc pasākuma izveides uzaicinātās dalībnieces savā profilā varēs atzīmēt brīvo laiku un balsot par idejām.</p>
+  </section>
+  <div class="actions">
+    <a class="plain desktop" href="/events" data-cancel>Atcelt</a>
+    <button type="button" data-next hidden><span class="desktop">Pārbaudīt ielūgumu</span><span class="mobile">Turpināt</span>{{ icon('arrow') }}</button>
+    <button data-submit>{{ icon('send') }} Izveidot pasākumu</button>
+  </div>
 </form>
+{# Kalendārs maina formu tikai pēc datumu saglabāšanas. #}
+<dialog id="calendar" aria-labelledby="range-title">
+  <div class="between"><h3 id="range-title">Izvēlies datumus</h3><button class="plain" data-close aria-label="Aizvērt">{{ icon('close') }}</button></div>
+  <div class="month"><strong aria-live="polite"></strong>
+    <button class="plain" data-prev aria-label="Iepriekšējais mēnesis">‹</button>
+    <button class="plain" data-forward aria-label="Nākamais mēnesis">›</button>
+  </div>
+  <div class="week">{% for day in ['P','O','T','C','Pk','S','Sv'] %}<strong>{{ day }}</strong>{% endfor %}</div>
+  <div class="dates"></div>
+  <div class="between" data-selection aria-live="polite"></div>
+  <button class="wide" data-apply>{{ icon('check') }} Saglabāt datumus</button>
+</dialog>
 {% endblock %}

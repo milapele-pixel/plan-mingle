@@ -1,37 +1,120 @@
-{# Organizatore var izvēlēties arī citu laiku atļautajās robežās. #}
-<form class="panel stack" method="post" action="{{ path }}/confirm" id="confirm" data-budget="{{ event.budget if event.budget is not none else '' }}">
+{# Organizatore redz izvēles formas, pārējās dalībnieces tikai vietas un rezultātus. #}
+{% if choosing %}
+<form method="post" action="{{ path }}/confirm" id="confirm" data-budget="{{ event.budget if event.budget is not none else '' }}">
   {{ token() }}
-  <h2>Apstiprināt gala plānu</h2>
-  <label>Laiks (Rīga)
-    <select name="start_at" required>
-      <option value="">Izvēlies laiku</option>
-      {% for day in event.days %}
-      <optgroup label="{{ day }}">
-        {% for hour in range(8,24-event.duration) %}
-        {% set slot = day ~ 'T%02d:00'|format(hour) %}
-        <option value="{{ slot }}" {% if form.get('start_at') == slot %}selected{% endif %}>
-          {{ interval(slot, event.duration) }}{% if slot in event.best_times|map(attribute='start_at') %} ★{% endif %}
-        </option>
+  <div class="ev-tabs" aria-label="Rezultātu skati">
+    {% for key, name in [('time','Laiks'),('ranking','Balsojums'),('preview','Izvēle')] %}
+    <button type="button" data-tab="{{ key }}" aria-controls="ev-{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ name }}</button>
+    {% endfor %}
+  </div>
+{% endif %}
+  <div class="ev-columns ev-decisions">
+    {% if choosing %}
+    <section class="ev-box" id="ev-time">
+      <div class="ev-line"><h2>Piemērotākie laiki</h2><span>{{ icon('clock') }} {{ event.duration }} h</span></div>
+      {% set best = event.best_times|map(attribute='start_at')|list %}
+      {% set selected = form.get('start_at') or best|first|default('') %}
+      <div class="ev-times">
+        {% for option in event.best_times %}
+        {% set available = event.participants|rejectattr('nickname', 'in', option.missing)|list %}
+        <label class="ev-card">
+          {{ badge(option.start_at) }}
+          <span>
+            <strong>{{ interval(option.start_at) }}</strong>
+            <span class="ev-count">{{ faces(available) }} {{ option.count }} no {{ event.participant_count }}</span>
+            {% if option.missing %}<small>Netiek — {{ option.missing|join(', ') }}</small>{% endif %}
+          </span>
+          <input type="radio" name="start_at" value="{{ option.start_at }}" required
+                 data-date-text="{{ date_label(option.start_at) }}" data-interval="{{ interval(option.start_at) }}"
+                 {% if selected == option.start_at %}checked{% endif %}>
+        </label>
+        {% else %}
+        <p>Nav pietiekami gara brīva intervāla. Vienojieties par citu laiku.</p>
         {% endfor %}
-      </optgroup>
+      </div>
+      {# Saglabājam iespēju vienoties arī par citu laiku atļautajās dienās. #}
+      {% if best|length < event.days|length * (16-event.duration) %}
+      <details class="ev-alternative" {% if not best or selected not in best %}open{% endif %}>
+        <summary>Izvēlēties citu laiku</summary>
+        <div class="ev-times">
+          {% for day in event.days %}
+          {% for hour in range(8,24-event.duration) %}
+          {% set slot = day ~ 'T%02d:00'|format(hour) %}
+          {% if slot not in best %}
+          <label class="ev-card">
+            <span>{{ date_label(day) }} · {{ interval(slot) }}</span>
+            <input type="radio" name="start_at" value="{{ slot }}" required
+                   data-date-text="{{ date_label(day) }}" data-interval="{{ interval(slot) }}" data-other
+                   {% if selected == slot %}checked{% endif %}>
+          </label>
+          {% endif %}
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+      <h3 data-fit>Dalībnieces</h3>
+      <div class="ev-people">
+        {% for p in event.participants %}<div>{{ portrait(p) }}{{ p.nickname }}</div>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# Katras kategorijas vietu un atbalstu aprēķina serveris. #}
+    <section class="ev-box ev-ranking" id="ev-ranking">
+      {% for key, name in categories if event.category in [key,'both'] %}
+      {% set rows = event.results|selectattr('category','equalto',key)|list %}
+      <div class="ev-group">
+        <div class="ev-line"><h2>{{ name }}</h2>
+          {% if rows|length > 2 %}<button type="button" class="ev-link" data-expand aria-expanded="false">Visas {{ rows|length }} ›</button>{% endif %}
+        </div>
+        {% for idea in rows %}
+        {% set percent = idea.percent|string|replace('.0','')|replace('.',',') %}
+        {% set chosen = form.get(key ~ '_id', rows[0].id)|string == idea.id|string %}
+        <{{ 'label' if choosing else 'div' }} class="ev-card ev-result" data-result>
+          {{ photo(idea) }}
+          <span class="ev-data">
+            <span class="ev-line"><strong>{{ idea.rank }}. {{ idea.title }}</strong><b>{{ percent }} %</b></span>
+            <progress max="{{ event.participant_count }}" value="{{ idea.likes }}" aria-label="Gribu — {{ idea.likes }} no {{ event.participant_count }}"></progress>
+            <small>{{ price(idea.price) }} · {{ idea.likes }}/{{ event.participant_count }} gribu · {{ idea.author }}</small>
+          </span>
+          {% if choosing %}
+          <input type="radio" name="{{ key }}_id" data-pick value="{{ idea.id }}" required
+                 data-price="{{ idea.price if idea.price is not none else '' }}"
+                 data-title="{{ idea.title }}" data-author="{{ idea.author }}" {% if chosen %}checked{% endif %}>
+          {% endif %}
+        </{{ 'label' if choosing else 'div' }}>
+        {% endfor %}
+      </div>
       {% endfor %}
-    </select>
-  </label>
-  <small>★ apzīmē laikus, kad tiek visvairāk dalībnieču.</small>
-  {# Viena izvēle katrā pasākuma kategorijā. #}
-  {% for key, name in categories if event.category in [key,'both'] %}
-  <label>{{ name }}
-    <select name="{{ key }}_id" data-pick required>
-      <option value="">Izvēlies ideju</option>
-      {% for idea in event.results if idea.category == key %}
-      <option value="{{ idea.id }}" data-price="{{ idea.price if idea.price is not none else '' }}" {% if form.get(key ~ '_id')|string == idea.id|string %}selected{% endif %}>
-        {{ idea.title }} · {{ idea.author }} · {{ money(idea.price) }}
-      </option>
-      {% endfor %}
-    </select>
-  </label>
-  {% endfor %}
-  <output aria-live="polite"></output>
-  <p>Pēc apstiprināšanas visas dalībnieces redzēs gala plānu. Mainīt laiku un balsis vairs nevarēs.</p>
-  <button>Apstiprināt pasākumu</button>
+      {% if not closed and not choosing %}<p>Gaidām, kad organizatore apstiprinās gala plānu.</p>{% endif %}
+    </section>
+  </div>
+{% if choosing %}
+  {# Telefonā pirms apstiprināšanas parādām izvēlētās kartītes vienuviet. #}
+  <section id="ev-preview" class="ev-preview">
+    <div class="ev-item">
+      <span class="ev-date"></span>
+      <div><strong data-date-title></strong><p><span data-time-text></span> · {{ event.city }}</p></div>
+      <button type="button" class="ev-link" data-go="time" aria-label="Labot laiku">{{ icon('edit') }}</button>
+    </div>
+    {% for key, name in categories if event.category in [key,'both'] %}
+    <div class="ev-item" data-preview="{{ key }}_id">
+      <img class="ev-photo" alt="" referrerpolicy="no-referrer">
+      <div><small>{{ name }} · <span data-cost></span></small><h3></h3><span data-author></span></div>
+      <button type="button" class="ev-link" data-go="ranking" aria-label="Labot izvēli — {{ name }}">{{ icon('edit') }}</button>
+    </div>
+    {% endfor %}
+  </section>
+  <div class="ev-budget">
+    <output aria-live="polite">
+      <span>{{ icon('wallet') }} <strong data-total-label>Kopā personai</strong></span>
+      <b data-total></b><small data-difference></small>
+    </output>
+    <button type="submit" class="ev-action">{{ icon('check') }} Apstiprināt pasākumu</button>
+  </div>
+  <button type="button" class="ev-action ev-next" data-go="ranking">Skatīt balsojumu {{ icon('arrow') }}</button>
+  <button type="button" class="ev-action ev-next" data-go="preview">Pārskatīt izvēli {{ icon('arrow') }}</button>
+  <p class="ev-note">Pēc apstiprināšanas visas dalībnieces redzēs gala plānu. Mainīt laiku un balsis vairs nevarēs.</p>
 </form>
+{% endif %}

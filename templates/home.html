@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Mani pasākumi{% endblock %}
 {% block content %}
+{% set waiting = request.query_params.get('waiting') %}
 {# Sākumā parādām sveicienu un abas galvenās darbības. #}
 {% if request.url.path == '/' %}
 <section class="hero">
@@ -10,21 +11,25 @@
     <div class="row"><a class="button" href="/events/new">{{ icon('plus') }} Plānot pasākumu</a>
       <a class="button light" href="/ideas">{{ icon('idea') }} Manas idejas</a></div>
   </div>
-  <img src="/static/food.svg" alt="">
+  <img src="/static/photos/friends.jpg" alt="">
 </section>
 {% endif %}
 <div class="between">
-  <h1 class="section-title">Mani pasākumi</h1>
+  <h1 class="section-title">{{ 'Pasākumu vēsture' if history else 'Gaida tavu atbildi' if waiting else 'Mani pasākumi' }}</h1>
+  {% if history or waiting %}<a href="/events">Visi pasākumi</a>
+  {% else %}<a class="mobile" href="/events?history=1">Vēsture</a>{% endif %}
   {% if request.url.path != '/' %}<a class="button" href="/events/new">{{ icon('plus') }} Plānot pasākumu</a>{% endif %}
 </div>
 {# Meklēšanas teksts paliek lapas adresē. #}
 <form class="search" method="get" action="/events" role="search">
+  {% if history %}<input type="hidden" name="history" value="1">{% endif %}
+  {% if waiting %}<input type="hidden" name="waiting" value="1">{% endif %}
   <input type="search" name="q" value="{{ q or '' }}" aria-label="Meklēt pasākumu" placeholder="Meklēt pasākumu">
   <button class="soft">Meklēt</button>{% if q %}<a href="/events">Notīrīt</a>{% endif %}
 </form>
 {# Katra kartīte ved uz konkrētu pasākumu. #}
 <div class="cards">
-  {% for item in events %}
+  {% for item in events if (not history or item.past) and (not waiting or (item.status == 'open' and (not item.submitted or item.voted_count < item.idea_count))) %}
   <a class="panel stack card" href="/events/{{ item.id }}">
     <div class="between">
       {# Atzīme rāda, kam šobrīd jāatbild. #}
@@ -44,6 +49,6 @@
       {{ icon('arrow') }}
     </div>
   </a>
-  {% else %}<p>{{ 'Nekas nav atrasts.' if q else 'Te parādīsies tavi pasākumi un uzaicinājumi.' }}</p>{% endfor %}
+  {% else %}<p>{{ 'Nekas nav atrasts.' if q else 'Vēsturē vēl nav pasākumu.' if history else 'Visas atbildes iesniegtas.' if waiting else 'Te parādīsies tavi pasākumi un uzaicinājumi.' }}</p>{% endfor %}
 </div>
 {% endblock %}

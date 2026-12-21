@@ -1,36 +1,84 @@
-{# Kopīgās formas aizsardzības, ikonu, cenu un attēlu sagataves. #}
+{# Kopīgi palīglīdzekļi formu aizsardzībai, ikonām un cenām. #}
 {% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
-{% macro money(value) %}{{ ('%.2f'|format(value)|replace('.', ',')) ~ ' €' if value is not none and value is defined else 'Cena nav zināma' }}{% endmacro %}
+{% macro money(value) %}{{ ('%.2f'|format(value)|replace('.', ',')|replace(',00','')) ~ ' €' if value is not none and value is defined else 'Cena nav zināma' }}{% endmacro %}
+{% macro brand() %}<a class="brand" href="/"><img src="/static/mark.svg" alt="">PlanMingle</a>{% endmacro %}
+{% macro avatar(person) %}<img class="avatar" alt="" src="/static/photos/{{ person.id }}.jpg">{% endmacro %}
+{# Atbilstošs vietējais foto, ja idejai nav attēla saites. #}
+{% macro fallback(idea) -%}
+/static/photos/{{ 'clay' if 'keramik' in idea.title|lower else 'paint' if 'glezn' in idea.title|lower else 'pizza' if 'pica' in idea.title|lower else 'pasta' if idea.category == 'food' else 'art' }}.jpg
+{%- endmacro %}
 {% macro picture(idea) %}
-<img class="picture" alt="" src="{{ idea.image_url or '/static/' ~ idea.category ~ '.svg' }}" data-kind="{{ idea.category }}" loading="lazy" referrerpolicy="no-referrer">
+<img class="picture" alt="" src="{{ idea.image_url or fallback(idea) }}" data-fallback="{{ fallback(idea) }}" loading="lazy" referrerpolicy="no-referrer">
+{% endmacro %}
+{% macro city_field(city) %}
+<label>Pilsēta
+  <span class="control">{{ icon('pin') }}
+    <input name="city" list="cities" required maxlength="80" placeholder="Rīga" value="{{ city or '' }}">
+    {{ icon('down') }}
+  </span>
+</label>
+<datalist id="cities">{% for name in ['Rīga','Jūrmala','Jelgava','Cēsis','Liepāja'] %}<option value="{{ name }}">{% endfor %}</datalist>
 {% endmacro %}
 <!doctype html>
 <html lang="lv">
-{# Visās lapās lietojam vienus un tos pašus lokālos stilus un skriptus. #}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Sākums{% endblock %} · PlanMingle</title>
   <link rel="icon" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/main.js"></script>
+  {% if event is defined %}
+  <link rel="stylesheet" href="/static/event.css">
+  <script defer src="/static/event.js"></script>
+  {% endif %}
 </head>
-<body>
-  {# Pēc pieslēgšanās pievienojam izvēlni un profilu. #}
-  <header><div class="wrap bar">
-    <a class="brand" href="/"><img src="/static/mark.svg" alt="">PlanMingle</a>
-    {% if user %}
+<body class="{{ 'logged' if user else 'guest' }}">
+  {% set route = request.url.path %}
+  {% set history = request.query_params.get('history') %}
+  {% if user %}
+  {# Datorā izvēlne atrodas kreisajā pusē, telefonā apakšā. #}
+  <aside class="sidebar">
+    {{ brand() }}
     <nav aria-label="Galvenā izvēlne">
-      {% for path, glyph, label in [('/', 'home','Sākums'),('/ideas','idea','Manas idejas'),('/events','calendar','Pasākumi'),('/profile','person','Profils')] %}
-      <a href="{{ path }}" {% if request.url.path == path or (path == '/events' and request.url.path.startswith('/events/')) %}aria-current="page"{% endif %}>{{ icon(glyph) }}{{ label }}</a>
+      {% for path, glyph, label in [('/', 'home','Sākums'),('/ideas','heart','Manas idejas'),('/events','calendar','Pasākumi'),('/profile','person','Profils')] %}
+      <a href="{{ path }}" {% if (route.startswith(path) and path != '/' or path == route) and not history %}aria-current="page"{% endif %}>
+        {% if path == '/profile' %}{{ avatar(user) }}{% else %}{{ icon(glyph) }}{% endif %}{{ label }}
+      </a>
       {% endfor %}
+      <a class="history" href="/events?history=1" {% if history %}aria-current="page"{% endif %}>{{ icon('history') }}Pasākumu vēsture</a>
     </nav>
-    <a class="account" href="/profile"><span class="avatar">{{ user.avatar }}</span>{{ user.nickname }}</a>
-    {% else %}<span class="tag">Demonstrācijas grupa</span>{% endif %}
-  </div></header>
-  {# Kļūda un konkrētās lapas saturs. #}
-  <main class="wrap {% if not user %}guest{% endif %}">
+    <a class="account" href="/profile">{{ avatar(user) }}{{ user.nickname }}{{ icon('more') }}</a>
+  </aside>
+  {% endif %}
+  <main class="wrap">
+    {% if user %}
+    {# Pasākuma vai formas kontekstam atbilstoša atgriešanās saite. #}
+    {% set planning = route == '/events/new' %}
+    {% set editing = route.startswith('/ideas') and (edit_id or request.query_params.get('new') or error) %}
+    {% set parent = '/ideas' if editing else '/events' if planning or event is defined else '/' %}
+    <div class="topbar">
+      <a class="back" href="{{ parent }}">
+        {% if route == '/' %}<img src="/static/mark.svg" alt="">PlanMingle
+        {% else %}
+        {{ icon('back') }}
+        {% if editing %}Manas idejas
+        {% elif planning %}<span class="desktop">Pasākumi</span><span class="mobile">Plānot pasākumu</span>
+        {% elif event is defined %}{{ event.title if event.complete and event.status != 'confirmed' else 'Pasākumi' }}
+        {% else %}Sākums{% endif %}
+        {% endif %}
+      </a>
+      <div class="tools desktop">
+        {% block desktop_actions %}{% endblock %}
+        <a aria-label="Pasākumi, kas gaida tavu atbildi" href="/events?waiting=1">{{ icon('bell') }}</a>
+        <a href="/profile" aria-label="Profils">{{ avatar(user) }}</a>
+      </div>
+      <div class="mobile">{% block mobile_actions %}{% endblock %}</div>
+    </div>
+    {% endif %}
+    {# Paziņojumu rāda virs skata, kurā notikusi kļūda. #}
     {% if error %}<p role="alert" class="error" tabindex="-1">{{ error }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>

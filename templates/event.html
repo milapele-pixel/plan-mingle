@@ -1,96 +1,143 @@
 {% extends 'base.html' %}
 {% block title %}{{ event.title }}{% endblock %}
+{# Kopējam tikai pasākuma adresi, tai pašai par sevi nav profila tiesību. #}
+{% block desktop_actions %}<button type="button" class="ev-copy" data-copy="/events/{{ event.id }}">{{ icon('link') }} Kopēt saiti</button>{% endblock %}
+{% block mobile_actions %}<button type="button" class="ev-copy" data-mobile-copy aria-label="Kopēt saiti">{{ icon('link') }}</button>{% endblock %}
 
-{# Vienas dienas intervāla sākums un beigas Rīgas laikā. #}
-{% macro interval(start, duration) %}
-  {{ start[:10] }} · {{ start[11:16] }}–{{ '%02d'|format(start[11:13]|int + duration) }}:00
+{# Vienots datumu pieraksts Rīgas laika intervāliem. #}
+{% set months = ['janvārī','februārī','martā','aprīlī','maijā','jūnijā','jūlijā','augustā','septembrī','oktobrī','novembrī','decembrī'] %}
+{% set short_months = ['Jan.','Feb.','Mar.','Apr.','Mai.','Jūn.','Jūl.','Aug.','Sep.','Okt.','Nov.','Dec.'] %}
+{% set weekdays = ['Pirmdien','Otrdien','Trešdien','Ceturtdien','Piektdien','Sestdien','Svētdien'] %}
+{% macro date_label(value) -%}
+  {% set d = event.start_date.fromisoformat(value[:10]) -%}
+  {{ weekdays[d.weekday()] }}, {{ d.day }}. {{ months[d.month-1] }}
+{%- endmacro %}
+{% macro badge(value) -%}
+  <span class="ev-date">{{ value[8:10]|int }}<small>{{ short_months[value[5:7]|int - 1] }}</small></span>
+{%- endmacro %}
+{% macro interval(start) -%}
+  {{ start[11:13] }}.00–{{ '%02d'|format(start[11:13]|int + event.duration) }}.00
+{%- endmacro %}
+{% macro price(value) -%}
+  {{ (value|int ~ ' €') if value is not none and value|int == value else money(value) }}
+{%- endmacro %}
+
+{# Personīgais attēls ir prioritārs, citādi izvēlamies vietējo foto. #}
+{% macro photo(item) %}
+  <img class="ev-photo" src="{{ item.image_url or fallback(item) }}"
+       data-fallback="{{ fallback(item) }}" loading="lazy" alt="" referrerpolicy="no-referrer">
+{% endmacro %}
+{% macro portrait(p) -%}
+  <img src="/static/photos/{{ p.id }}.jpg" class="ev-avatar" alt="{{ p.nickname }}">
+{%- endmacro %}
+{% macro faces(people) %}
+  <span class="ev-faces">{% for p in people %}{{ portrait(p) }}{% endfor %}</span>
 {% endmacro %}
 
 {% block content %}
 {% set path = '/events/' ~ event.id %}
 {% set closed = event.status == 'confirmed' %}
+{% set choosing = event.is_organizer and event.complete and not closed %}
 {% set categories = [('activity','Aktivitātes'), ('food','Ēdināšana')] %}
-{# Pasākuma saiti drīkst kopēt. Piekļuvi pārbauda serveris. #}
-<div class="between">
-  <a href="/events">← Mani pasākumi</a>
-  <button type="button" class="soft" data-copy="{{ path }}">Kopēt saiti</button>
-</div>
-<section class="stack">
-  <div class="row"><h1>{{ event.title }}</h1>
-    {% if closed %}<span class="tag success">Apstiprināts</span>
-    {% elif event.complete %}<span class="tag">Visas nobalsojušas</span>
-    {% else %}<span class="tag coral">Plānojam</span>{% endif %}
+{% set answered = event.participants|selectattr('submitted')|list %}
+{% set waiting = event.participants|rejectattr('submitted')|map(attribute='nickname')|list %}
+<div class="ev">
+  {% if closed %}
+  {# Plāna kartītēs saglabājam īsto ilgumu un izvēlētās cenas. #}
+  <div class="ev-line ev-head">
+    <h1>{{ event.title }}</h1>
+    <a class="ev-action" href="{{ calendar_url }}" target="_blank" rel="noopener noreferrer">{{ icon('calendar') }} Pievienot Google Calendar</a>
   </div>
-  <div class="row">
-    {{ icon('calendar') }} {{ event.start_date }} – {{ event.end_date }} · {{ event.duration }} h · {{ event.city }}
-    {% if event.budget is not none %} · Budžets {{ money(event.budget) }} personai{% endif %}
-  </div>
-  {% if event.description %}<p>{{ event.description }}</p>{% endif %}
-</section>
-
-{# Apstiprinātam pasākumam rāda saglabātos variantus un kopējās izmaksas. #}
-{% if closed %}
-<section class="panel stack">
-  <h2>Gala plāns</h2>
-  <strong>{{ interval(event.start_at, event.duration) }} (Rīgas laiks)</strong>
-  {% for idea in event.ideas if idea.id in [event.activity_id, event.food_id] %}
-  <div class="between">
-    {% if idea.url %}<a href="{{ idea.url }}" target="_blank" rel="noopener noreferrer">{{ idea.title }} ↗</a>
-    {% else %}{{ idea.title }}{% endif %}
-    <strong>{{ money(idea.price) }}</strong>
-  </div>
-  {% endfor %}
-  <p>{{ 'Zināmā summa' if event.unknown_price else 'Kopā' }} personai — {{ money(event.total) }}</p>
-  {% if event.unknown_price %}<p>Daļa cenu nav zināma.</p>{% endif %}
-  {% if event.budget is not none and event.total > event.budget %}
-  <p class="error">Budžets pārsniegts par {{ money(event.total - event.budget) }} personai.</p>
-  {% endif %}
-  {% if calendar_url %}<div><a class="button" href="{{ calendar_url }}" target="_blank" rel="noopener noreferrer">{{ icon('calendar') }} Pievienot Google Calendar ↗</a></div>{% endif %}
-</section>
-{% endif %}
-
-{# Progresā rāda tikai atbilžu skaitu, neizpaužot atsevišķas balsis. #}
-<details class="panel" {% if not closed %}open{% endif %}>
-  <summary>Dalībnieces ({{ event.participant_count }})</summary>
-  {% for person in event.participants %}
-  <div class="between person">
-    <strong class="row"><span class="avatar">{{ person.avatar }}</span>{{ person.nickname }}
-      {% if person.id == event.created_by %}<small>Organizatore</small>{% endif %}
-    </strong>
-    <div>{{ 'Pieejamība iesniegta' if person.submitted else 'Gaida pieejamību' }} · Balsis {{ person.voted_count }}/{{ event.idea_count }}</div>
-  </div>
-  {% endfor %}
-</details>
-
-{# Uzaicinātā vispirms iesniedz savas stundas, tad redz balsojumu. #}
-{% if not closed %}
-  {% include 'availability.html' %}
-  {% if event.submitted %}
-    {% include 'vote.html' %}
-  {% endif %}
-{% endif %}
-
-{# Katras kategorijas vietas jau ir aprēķinātas serverī. #}
-{% if event.complete %}
-<section class="stack" id="results">
-  <h2>Balsojuma rezultāti</h2>
-  {% for key, name in categories if event.category in [key,'both'] %}
-  <article class="panel stack">
-    <h3>{{ name }}</h3>
-    {% for idea in event.results if idea.category == key %}
-    <div class="between result">
-      <div>
-        <strong>{{ idea.rank }}. {{ idea.title }}</strong>
-        <p>{{ idea.author }} · {{ money(idea.price) }}</p>
+  <div class="ev-columns ev-final">
+    <section>
+      <div class="ev-hero">
+        <div>
+          <strong><span class="ev-tick">✓</span> Apstiprināts</strong>
+          <h2 class="ev-mobile">{{ event.title }}</h2>
+          <h2>{{ date_label(event.start_at) }}</h2>
+          <span>{{ interval(event.start_at) }} · {{ event.city }}</span>
+        </div>
+        <img class="ev-mobile" src="/static/photos/friends.jpg" alt="">
       </div>
-      <span class="tag">{{ idea.likes }}/{{ event.participant_count }} gribu · {{ idea.percent|string|replace('.', ',') }} %</span>
+      <h2>Pasākuma plāns</h2>
+      {% for key, name in categories %}
+      {% for idea in event.ideas if idea.category == key and idea.id in [event.activity_id, event.food_id] %}
+      <div class="ev-item">
+        {{ photo(idea) }}
+        <div><small>{{ 'Aktivitāte' if key == 'activity' else 'Ēdināšana' }} · {{ price(idea.price) }}</small>
+          <h3>{{ idea.title }}</h3>
+          <span>{{ idea.city }} · {{ idea.author }}</span>
+        </div>
+        {% if idea.url %}<a class="ev-jump" href="{{ idea.url }}" target="_blank" rel="noopener noreferrer" aria-label="Atvērt saiti — {{ idea.title }}">↗</a>{% endif %}
+      </div>
+      {% endfor %}
+      {% endfor %}
+      <div class="ev-line ev-sum"><strong>{{ 'Zināmā summa' if event.unknown_price else 'Kopā' }} personai</strong><b>{{ price(event.total) }}</b></div>
+      {% if event.unknown_price %}<p>Daļa cenu nav zināma.</p>{% endif %}
+      {% if event.budget is not none and event.total > event.budget %}<p class="ev-warn">Budžets pārsniegts par {{ price(event.total - event.budget) }} personai.</p>{% endif %}
+      {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+    </section>
+    <section class="ev-guests">
+      <img class="ev-cover" src="/static/photos/friends.jpg" alt="">
+      <h2>Dalībnieces</h2>
+      <div class="ev-final-people">
+        {% for p in event.participants %}
+        <div>{{ portrait(p) }} <strong>{{ p.nickname }}</strong>
+          {% if p.id == event.created_by %}<small>Organizatore</small>{% endif %}
+          <span class="ev-tick">✓</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <a class="ev-action ev-mobile" href="{{ calendar_url }}" target="_blank" rel="noopener noreferrer">{{ icon('calendar') }} Pievienot Google Calendar</a>
+  <details class="ev-more"><summary>Balsojuma rezultāti</summary>
+    {% include 'confirm.html' %}
+  </details>
+  {% else %}
+    {% if not event.complete %}
+    <div class="ev-head">
+      <h1>{{ event.title }}</h1>
+      <p>{{ event.start_date.strftime('%d.%m.%Y') }} – {{ event.end_date.strftime('%d.%m.%Y') }} · {{ event.duration }} h · {{ event.city }}{% if event.budget is not none %} · {{ price(event.budget) }} personai{% endif %}</p>
+      {% if event.description %}<p>{{ event.description }}</p>{% endif %}
     </div>
-    {% endfor %}
-  </article>
-  {% endfor %}
-</section>
-{% if event.is_organizer and not closed %}
-  {% include 'confirm.html' %}
-{% elif not closed %}<p>Gaidām, kad organizatore apstiprinās gala plānu.</p>{% endif %}
-{% endif %}
+    {% else %}
+    <div class="ev-line ev-head" id="results">
+      <h1>Rezultāti</h1>
+      <strong class="ev-answered">{{ faces(answered) }} Atbildējušas {{ answered|length }} no {{ event.participant_count }}</strong>
+    </div>
+    {% include 'confirm.html' %}
+    {% endif %}
+
+    {# Kamēr pasākums nav apstiprināts, dalībniece var labot savas atbildes. #}
+    <div class="ev-columns ev-responses">
+      <div>
+        {% if event.submitted %}{% include 'vote.html' %}{% endif %}
+        {% from 'availability.html' import availability, heatmap with context %}
+        {{ availability() }}
+      </div>
+      <div>
+        <details class="ev-box" {% if not event.complete %}open{% endif %}>
+          <summary>Dalībnieces ({{ event.participant_count }})</summary>
+          {% for p in event.participants %}
+          <div class="ev-line ev-progress">
+            {{ portrait(p) }}
+            <div><strong>{{ p.nickname }}</strong>{% if p.id == event.created_by %} · Organizatore{% endif %}
+              <p>{{ 'Pieejamība iesniegta' if p.submitted else 'Gaida pieejamību' }}</p>
+            </div>
+            <small>Balsis {{ p.voted_count }}/{{ event.idea_count }}</small>
+          </div>
+          {% endfor %}
+        </details>
+        {% if event.is_organizer %}
+        <details class="ev-box" data-days {% if not event.complete %}open{% endif %}>
+          <summary>Pieejamības siltumkarte</summary>
+          <p>Skaitlis rāda, cik dalībnieču ir brīvas attiecīgajā stundā.</p>
+          {{ heatmap() }}
+        </details>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</div>
 {% endblock %}

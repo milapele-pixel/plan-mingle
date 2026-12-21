@@ -4,7 +4,7 @@
 <h1>Mans profils</h1>
 {# Aktīvais profils un saite uz idejām. #}
 <section class="panel stack narrow">
-  <div class="row"><span class="avatar">{{ user.avatar }}</span><h2>{{ user.nickname }}</h2></div>
+  <div class="row">{{ avatar(user) }}<h2>{{ user.nickname }}</h2></div>
   <p>Tu vari plānot jaunus pasākumus un piedalīties tajos, uz kuriem esi uzaicināta. Gala plānu apstiprina pasākuma organizatore.</p>
   <a class="button" href="/ideas">{{ icon('idea') }} Manas idejas</a>
   {# Izrakstīšanās pabeidz sesiju serverī. #}
