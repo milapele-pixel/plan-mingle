@@ -10,12 +10,14 @@ from zoneinfo import ZoneInfo
 import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.datastructures import FormData
+from starlette.datastructures import FormData, UploadFile
+from starlette.formparsers import FormParser, MultiPartException, MultiPartParser
 
 import database
+import images
 import sessions
 from validation import AVATARS, positive_id
 
@@ -86,21 +88,29 @@ async def check_session(request: Request, call_next):
     request.state.session = session
     if request.method == "POST":
         # Formas marķierim jāsakrīt ar šajā sesijā izveidoto.
-        body = await request.body()
-        if len(body) > 65536:
-            return PlainTextResponse("Forma ir pārāk liela.", 413)
-        form = await request.form(max_files=0)
+        try:
+            form = await read_form(request)
+        except OverflowError:
+            reason = "Attēls nedrīkst pārsniegt 10 MiB." if path == "/ideas/save" else "Forma ir pārāk liela."
+            return PlainTextResponse(reason, 413)
+        except (MultiPartException, ValueError):
+            return PlainTextResponse("Pārbaudi formu un izvēlies ne vairāk kā vienu attēlu.", 400)
         if not compare_digest(form.get("csrf", "").encode(), session.csrf.encode()):
+            await form.close()
             return PlainTextResponse("Atjauno lapu un mēģini vēlreiz.", 403)
         request.state.form = form
 
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    finally:
+        if request.method == "POST":
+            await form.close()
     if cookie is not None:
         response.headers["set-cookie"] = cookie.headers["set-cookie"]
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' https: http:; style-src 'self' 'unsafe-inline'; "
+        "default-src 'self'; img-src 'self' blob: https: http:; style-src 'self' 'unsafe-inline'; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     )
     return response
@@ -213,11 +223,15 @@ def save_idea(request: Request):
     # Ja nav idejas ID, izveidojam jaunu ierakstu. Citādi labojam esošo.
     form = request.state.form
     uid = request.state.session.user_id
+    idea_id = None
     try:
         idea_id = positive_id(form["idea_id"]) if form.get("idea_id") else None
         database.save_idea(uid, idea_id, form)
     except ValueError as exc:
-        return page(request, "ideas", str(exc), form=form, ideas=database.ideas(uid))
+        message = str(exc)
+        if getattr(form.get("image"), "filename", None):
+            message += " Pēc labošanas izvēlies attēlu vēlreiz."
+        return page(request, "ideas", message, form=form, ideas=database.ideas(uid), edit_id=idea_id)
     return redirect("/ideas")
 
 
@@ -315,3 +329,42 @@ async def missing(request, exc):
 @app.exception_handler(ValueError)
 async def invalid(request, exc):
     return PlainTextResponse(str(exc), 400)
+
+
+async def read_form(request):
+    # Tikai idejas formai atļaujam vienu failu papildus ierastajiem 64 KiB.
+    multipart = request.headers.get("content-type", "").split(";")[0].strip().lower() == "multipart/form-data"
+    allow_image = multipart and request.url.path == "/ideas/save"
+    limit = 65536 + (images.MAX_FILE if allow_image else 0)
+    size = 0
+
+    async def limited_stream():
+        nonlocal size
+        async for part in request.stream():
+            size += len(part)
+            if size > limit:
+                raise OverflowError
+            yield part
+
+    if not multipart:
+        return await FormParser(request.headers, limited_stream()).parse()
+    parser = MultiPartParser(request.headers, limited_stream(), max_files=int(allow_image),
+                             max_fields=20 if allow_image else 1000, max_part_size=65536)
+    form = await parser.parse()
+    for key, value in form.multi_items():
+        if isinstance(value, UploadFile):
+            if key != "image" or len(form.getlist("image")) != 1:
+                await form.close()
+                raise ValueError
+            size -= value.size
+    if size > 65536:
+        await form.close()
+        raise OverflowError
+    return form
+
+
+@app.get("/photos/{collection}/{idea_id}")
+def photo(request: Request, collection: str, idea_id: int):
+    stored = database.photo(request.state.session.user_id, collection, positive_id(idea_id))
+    return Response(images.jpeg(stored), media_type="image/jpeg",
+                    headers={"X-Content-Type-Options": "nosniff"})

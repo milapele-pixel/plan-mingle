@@ -23,10 +23,13 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 
 1. Atver **Manas idejas** un spied **Pievienot ideju**.
 2. Ievadi nosaukumu, piemēram, “Pastaiga parkā”, izvēlies kategoriju **Aktivitātes** un ievadi pilsētu “Rīga”. Kafejnīcai izvēlies **Ēdināšana**.
-3. Ja ideja ir bez maksas, ievadi cenu 0. Ja cenu nezini, atstāj lauku tukšu. Pēc izvēles pievieno saiti, attēla adresi un piezīmi. Izmanto pilnas tīmekļa adreses, kas sākas ar `https://` vai `http://`.
-4. Datorā labajā pusē apskati priekšskatījumu. Spied **Saglabāt ideju**. Pārbaudi kartīti sarakstā. Ja attēls nav pieejams, kartītē parādīsies viens no lietotnes fotoattēliem.
-5. Lai atrastu ierakstu, ievadi nosaukuma, pilsētas vai piezīmes fragmentu, izvēlies kategoriju un spied **Meklēt**. Poga **Notīrīt** noņem atlasi.
-6. Spied **Labot**, maini laukus un izvēlies **Saglabāt izmaiņas**. Lai izņemtu ideju no saraksta, spied **Dzēst** un apstiprini. Jau izveidoto pasākumu ideju kopijas paliks nemainīgas.
+3. Ja ideja ir bez maksas, ievadi cenu 0. Ja cenu nezini, atstāj lauku tukšu. Pēc izvēles pievieno piezīmi un saiti uz piedāvājumu. Pilna adrese sākas ar `https://` vai `http://`.
+4. Ja vēlies foto, spied **Pievienot attēlu**. Datorā izvēlies vienu failu vai iPhone tālrunī atver fotoattēlu bibliotēku un izvēlies attēlu. Der JPEG, PNG, WebP, HEIC un HEIF līdz 10 MiB un 25 megapikseļiem. Izmanto demonstrācijai paredzētu attēlu bez privātiem datiem.
+5. Pārbaudi faila nosaukumu un mazo attēlu. Datorā labajā pusē redzēsi arī kartītes priekšskatījumu. Ja pārlūks nevar parādīt HEIC attēlu, failu pārbaudīs serveris saglabāšanas brīdī. Ar **Atcelt atlasi** vari atgriezties pie iepriekšējā foto.
+6. Spied **Saglabāt ideju** un pārbaudi kartīti sarakstā. Ja nepievienoji attēlu, lietotne parādīs kādu no saviem fotoattēliem.
+7. Lai atrastu ierakstu, ievadi nosaukuma, pilsētas vai piezīmes fragmentu, izvēlies kategoriju un spied **Meklēt**. Poga **Notīrīt** noņem atlasi.
+8. Spied **Labot** un maini vajadzīgos laukus. Ja neizvēlēsies citu foto, saglabāsies pašreizējais attēls, arī iepriekš pievienots ar saiti. Lai aizstātu foto, spied **Pievienot attēlu**. Lai to noņemtu, atzīmē **Noņemt attēlu**. Spied **Saglabāt izmaiņas**.
+9. Lai izņemtu ideju no saraksta, spied **Dzēst** un apstiprini. Jau izveidoto pasākumu ideju un attēlu kopijas paliks nemainīgas.
 
 ## Jauna pasākuma izveide
 
@@ -72,10 +75,10 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 
 ## Claude savienošana un pārbaude
 
-1. Datorā atver Claude savienotāju sarakstu **Connectors**. Spied **Add** un izvēlies **Custom → Web**. Bezmaksas kontam ir vieta vienam pielāgotam savienotājam. Ja **PlanMingle** jau ir sarakstā, pārbaudi tā adresi un pārej uz 4. soli.
-2. Ievadi nosaukumu **PlanMingle** un publisko HTTPS adresi no T3 rindas V3. Tā beidzas ar `/mcp`. Spied **Continue**.
-3. Pārbaudi savienojuma iestatījumus un turpini ar **Continue**. Laukā **Authentication** izvēlies **No sign in** un spied **Add**. Publiskajiem lasīšanas rīkiem nav vajadzīga ne profila parole, ne API atslēga. Skati arī [Claude savienotāju pamācību](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
-4. Claude sarunā spied **+**, atver **Connectors** un ieslēdz **PlanMingle**.
+1. Datorā atver Claude sadaļu **Plugins**. Ja sarakstā jau ir **PlanMingle**, pārbaudi adresi un pārej uz 4. soli. Bezmaksas kontam ir vieta vienam pielāgotam savienotājam.
+2. Izvēlies **Add → Add custom connector**. Laukā **Server URL** ievadi `https://planmingle-1hem.onrender.com/mcp` no T3 rindas V3. Spied **Continue**.
+3. Pārbaudi, vai laukā **Name** ir **PlanMingle** un laukā **Sign-in method** ir **No sign-in**. Profila parole un API atslēga nav vajadzīga. Spied **Add** un sagaidi **Connected to PlanMingle**. Skati arī [Claude savienotāju pamācību](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
+4. Atver jaunu Claude sarunu. Ja savienotājs nedarbojas, spied **+ → Plugins → Connectors** un pārbaudi, vai **PlanMingle** ir ieslēgts.
 5. Vispirms lietotnē atver pasākumu un izlasi informāciju sadaļā **Dalībnieces**. Tad jautā Claude, piemēram, *Kuras dalībnieces vēl nav iesniegušas pieejamību “Meiteņu vakaram”?* Ja Claude lūdz atļauju, pārbaudi rīka nosaukumu un atļauj lasīšanu.
 6. Atver rīka izsaukumu un salīdzini atbildi ar lapu. Lai pārbaudītu izmaiņas, saglabā vēl vienas dalībnieces pieejamību, pārlādē pasākuma lapu un atkārto to pašu jautājumu. Pārliecinies, ka Claude vēlreiz izsauc rīku.
 
@@ -85,7 +88,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 | Laiks, kad dalībnieces var satikties uz visu pasākuma ilgumu | `find_best_dates` |
 | Aktivitāšu un ēdināšanas vietu tops | `get_voting_results` |
 
-Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb skaitli adresē aiz `/events/`.
+Rīka nosaukums Claude saskarnē var būt rakstīts vārdiem. Piemēram, **Fetched PlanMingle event status** atbilst `get_event_status`. Nospied **Used PlanMingle**, lai redzētu vairākus izsaukumus. Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb skaitli adresē aiz `/events/`.
 
 ## Ja kaut kas neizdodas
 
@@ -95,6 +98,7 @@ Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb 
 | Nevar reģistrēties | Atver pilno grupas uzaicinājuma saiti. Ja tā vairs nav derīga, palūdz jaunu. Ja vārds jau aizņemts, izvēlies citu. |
 | Pasākums nav redzams | Pārbaudi profilu, notīri meklēšanu un noskaidro, vai organizatore tevi iekļāva sarakstā. |
 | Formā parādās kļūda | Izlabo norādīto lauku. Piemēram, nosaukumā ar atstarpēm vien nepietiek. |
+| Attēlu neizdodas pievienot | Pārbaudi izmēru un formātu. Ja vajag, samazini attēlu vai eksportē to kā JPEG. Ja forma parāda kļūdu, pēc labojuma izvēlies failu vēlreiz. |
 | Trūkst piemērotu ideju | Vispirms pievieno ideju vajadzīgajā pilsētā un kategorijā. Ja izvēlēti abi veidi, katrā vajag vismaz vienu ideju. Tad izveido pasākumu vēlreiz. |
 | Nav kopīga laika | Apskati, kuras vēl nav atbildējušas, un salīdzini labākos daļējos intervālus. |
 | Vēl nav rezultātu | Dalībnieču sarakstā salīdzini nodoto un nepieciešamo balsu skaitu. |

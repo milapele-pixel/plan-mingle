@@ -98,7 +98,10 @@ def register(token, nickname, avatar, password):
 def ideas(user_id, q="", category=""):
     with connection() as db:
         return db.execute("""
-            SELECT * FROM ideas WHERE user_id=%s AND (%s='' OR category=%s)
+            SELECT id,user_id,title,city,category,url,price,note,
+                CASE WHEN starts_with(image_url,'data:image/jpeg;base64,') THEN '/photos/ideas/' || id
+                     ELSE image_url END AS image_url
+            FROM ideas WHERE user_id=%s AND (%s='' OR category=%s)
             AND strpos(lower(title || ' ' || city || ' ' || note),lower(%s)) > 0
             ORDER BY id DESC
         """, (user_id, category, category, q.strip())).fetchall()
@@ -111,13 +114,13 @@ def save_idea(user_id, idea_id, data):
         if idea_id is None:
             row = db.execute("""
                 INSERT INTO ideas(user_id,title,city,category,url,image_url,price,note)
-                VALUES (%(user_id)s,%(title)s,%(city)s,%(category)s,%(url)s,%(image_url)s,
-                        %(price)s,%(note)s) RETURNING id
+                VALUES (%(user_id)s,%(title)s,%(city)s,%(category)s,%(url)s,
+                        coalesce(%(image_url)s,''),%(price)s,%(note)s) RETURNING id
             """, params).fetchone()
         else:
             row = db.execute("""
                 UPDATE ideas SET title=%(title)s,city=%(city)s,category=%(category)s,url=%(url)s,
-                    image_url=%(image_url)s,price=%(price)s,note=%(note)s
+                    image_url=coalesce(%(image_url)s,image_url),price=%(price)s,note=%(note)s
                 WHERE id=%(id)s AND user_id=%(user_id)s RETURNING id
             """, params).fetchone()
         if not row:
@@ -235,11 +238,14 @@ def detail(db, user_id, event_id, public=False):
     # Publiskajā MCP pieprasījumā nepievienojam nevienas dalībnieces personisko balsi.
     voter = None if public else user_id
     choices = db.execute("""
-        SELECT i.id,i.title,i.city,i.category,i.url,i.image_url,i.price,u.nickname AS author,
+        SELECT i.id,i.title,i.city,i.category,i.url,i.price,u.nickname AS author,
+            CASE WHEN %s THEN ''
+                 WHEN starts_with(i.image_url,'data:image/jpeg;base64,') THEN '/photos/events/' || i.id
+                 ELSE i.image_url END AS image_url,
             v.liked,(SELECT count(*) FROM votes WHERE idea_id=i.id AND liked) AS likes
         FROM event_ideas i JOIN users u ON i.user_id=u.id
         LEFT JOIN votes v ON v.idea_id=i.id AND v.user_id=%s WHERE i.event_id=%s ORDER BY i.id
-    """, (voter, event_id)).fetchall()
+    """, (public, voter, event_id)).fetchall()
     row["participants"] = participants
     row["slots"] = [matching.slot_key(c["slot"], row["duration"]) for c in cells if c["user_id"] == user_id]
     row.update(matching.schedule(row, participants, cells))
@@ -317,6 +323,25 @@ def confirm(user_id, event_id, data):
         db.execute("""
             UPDATE events SET status='confirmed',start_at=%s,activity_id=%s,food_id=%s WHERE id=%s
         """, (start, selected["activity"], selected["food"], event_id))
+
+
+def photo(user_id, collection, idea_id):
+    # Personīgais attēls ir īpašniecei, pasākuma kopija — visām tā dalībniecēm.
+    if collection == "ideas":
+        query = "SELECT image_url FROM ideas WHERE id=%s AND user_id=%s"
+    elif collection == "events":
+        query = """
+            SELECT i.image_url FROM event_ideas i
+            JOIN event_participants p ON p.event_id=i.event_id
+            WHERE i.id=%s AND p.user_id=%s
+        """
+    else:
+        raise LookupError("Attēls nav atrasts.")
+    with connection() as db:
+        row = db.execute(query, (idea_id, user_id)).fetchone()
+        if not row:
+            raise LookupError("Attēls nav atrasts.")
+        return row["image_url"]
 
 
 def _error_category(error):

@@ -2,6 +2,10 @@
 
 Draugu grupa apkopo idejas, atzīmē brīvās stundas un balso par aktivitātēm un ēdināšanas vietām. Organizatore izvēlas laiku, pārbauda izmaksas un apstiprina plānu. Gan lapa, gan trīs MCP rīki lasa vienu PostgreSQL datubāzi.
 
+[Publiskā demonstrācija](https://planmingle-1hem.onrender.com) · [Claude savienotāja adrese](https://planmingle-1hem.onrender.com/mcp)
+
+Sadaļā **Manas idejas** vari pievienot vienu JPEG, PNG, WebP vai HEIC/HEIF attēlu no datora vai telefona galerijas. Failam jābūt līdz 10 MiB un 25 megapikseļiem. Serveris ar Pillow un pillow-heif izveido samazinātu JPEG kopiju bez EXIF datiem. Parastā saite uz idejas vietni paliek atsevišķā laukā. Publiskajā demonstrācijā izmanto tikai izdomātus piemērus un attēlus bez personiskas informācijas.
+
 ## Palaišana ar Python 3.14
 
 Atver projekta mapi VS Code un izvēlies **Terminal → New Terminal**. PowerShell vidē izveido atsevišķu Python vidi un uzstādi bibliotēkas.
@@ -28,17 +32,19 @@ Ja demonstrācijas datubāze jau sagatavota, vajadzīgs tikai `DATABASE_URL` lok
 
 Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Esošai datubāzei bez visas dienas atbalsta izpildi `migrations/002_all_day.sql`. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
 
+Pārejot uz versiju ar foto pievienošanu, atkārtoti instalē pakotnes no `requirements.txt`. Attēli izmanto esošās datubāzes teksta kolonnas. Atsevišķa migrācija vai failu glabātuve tiem nav vajadzīga.
+
 Atver [lokālo lapu](http://127.0.0.1:8000), ievadi profila vārdu un paroli (sākotnējiem profiliem līdzšinējo kodu). Serveri aptur ar Ctrl+C. Pēc pārstartēšanas piesakies vēlreiz.
 
 ## Pārbaudes
 
-- Aprēķini, ievade un Rīgas laika maiņa — `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+- Aprēķini, ievade, attēlu formāti un Rīgas laika maiņa — `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 - Pilnam scenārijam ar lokālo PostgreSQL pirms tās pašas komandas iestati `$env:RUN_LOCAL_DB_TESTS="1"`. Vajadzīgi abi lokālie pieslēgumi un pirmā un ceturtā profila PIN mainīgie. Tests izveido atsevišķu pagaidu shēmu un pēc pārbaudes to noņem.
 - Kad serveris darbojas, otrā terminālī izpildi `.\.venv\Scripts\python.exe tests/check_mcp.py`. Pārbaude izmanto sākotnējo pasākumu nosaukumus un neesošu ID.
 
 ## Publicēšana
 
-Render panelī izvēlies **New → Blueprint**, piesaisti šo repozitoriju un pārbaudi [render.yaml](render.yaml). Servisa plānam jābūt Free. Render vidē ievadi tikai lietotnes lomas `DATABASE_URL`. Pēc palaišanas pārbaudi sākumlapu, `/health` un `/mcp`. Pēdējam izmanto MCP klientu, piemēram, nododot publisko adresi kā papildu argumentu skriptam `tests/check_mcp.py`.
+Esošo demonstrāciju apkalpo viens Render serviss. Pirmreizējai izvietošanai jaunā vidē Render panelī izvēlies **New → Blueprint**, piesaisti šo repozitoriju un pārbaudi [render.yaml](render.yaml). Servisa plānam jābūt Free. Render slepenajā mainīgajā `DATABASE_URL` norādi Supabase lietotnes lomas pieslēgumu ar SSL. Pēc palaišanas pārbaudi `/health`, piesakies un atver pasākumu. Savienotāju pārbaudi ar MCP klientu, piemēram, nododot pilno HTTPS adresi ar `/mcp` kā argumentu skriptam `tests/check_mcp.py`.
 
 Publiskie rīki `get_event_status`, `find_best_dates` un `get_voting_results` datus tikai lasa. Izmanto izdomātus piemērus. Vietne paredzēta vienai demonstrācijas grupai un vienam servera procesam.
 

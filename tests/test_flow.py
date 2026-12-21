@@ -5,15 +5,18 @@ import unittest
 from pathlib import Path
 from secrets import token_hex
 from contextlib import contextmanager
+from io import BytesIO
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import psycopg
+from PIL import Image
 from psycopg import sql
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 import database
+import images
 from app import app, calendar_url
 from mcp_server import find_best_dates, get_event_status, get_voting_results
 
@@ -198,6 +201,85 @@ class FlowTests(unittest.TestCase):
         self.assertEqual({d for d, n in row["day_counts"].items() if n == 0}, exceptions)
         self.assertEqual(len(find_best_dates(eid)["intervals"]), 28 * 13)
         self.assertIn("Decembris 2026", self.client.get(path).text)
+
+    def test_photo(self):
+        self.sign_in(1)
+        page = self.client.get("/ideas?new=1")
+        self.assertIn('enctype="multipart/form-data"', page.text)
+        self.assertNotIn('name="image_url"', page.text)
+        self.assertIn("blob:", page.headers["Content-Security-Policy"])
+        idea = dict(city="Testpils", category="activity", title="Pikniks", url="https://example.invalid")
+
+        def send_photo(color, **changes):
+            buf = BytesIO()
+            Image.new("RGB", (256, 200), color).save(buf, "PNG")
+            return self.client.post("/ideas/save", data=dict(idea, csrf=self.csrf) | changes,
+                                    files={"image": ("paraugs.png", buf.getvalue(), "image/png")})
+
+        self.assertEqual(send_photo("red").status_code, 303)
+        saved = database.ideas(1)[0]
+        self.assertEqual(saved["url"], idea["url"])
+        pid = saved["id"]
+        path = saved["image_url"]
+        self.assertEqual(path, f"/photos/ideas/{pid}")
+        picture = self.client.get(path)
+        self.assertEqual(picture.headers["content-type"], "image/jpeg")
+        self.assertEqual(picture.headers["cache-control"], "no-store")
+        self.assertNotIn(images.PREFIX, self.client.get("/ideas").text)
+        self.assertIn(path, self.client.get(f"/ideas?edit_id={pid}").text)
+        self.send("/ideas/save", idea_id=pid, **idea)
+        self.assertEqual(self.client.get(path).content, picture.content)
+
+        # Vienai kopijai dalībniece drīkst piekļūt, otrai nav uzaicināta.
+        plan = dict(idea, duration=2, start_date="2027-01-02", end_date="2027-01-02")
+        shared = database.create_event(1, dict(plan, participant_ids=[4]))
+        private = database.create_event(1, plan)
+        copy = database.event(1, shared)["ideas"][0]["image_url"]
+        hidden = database.event(1, private)["ideas"][0]["image_url"]
+        self.assertTrue(copy.startswith("/photos/events/"))
+        self.assertEqual(database.demo_event(shared)["ideas"][0]["image_url"], "")
+        self.assertEqual(send_photo("blue", idea_id=pid).status_code, 303)
+        self.assertNotEqual(self.client.get(path).content, picture.content)
+        self.assertEqual(self.client.get(copy).content, picture.content)
+        self.sign_in(4)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.get(hidden).status_code, 404)
+        self.assertEqual(self.client.get(copy).content, picture.content)
+        self.assertEqual(send_photo("yellow", idea_id=pid).status_code, 403)
+        self.sign_in(1)
+        self.send("/ideas/save", idea_id=pid, remove_image="1", **idea)
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.send(f"/ideas/{pid}/delete")
+        self.assertEqual(self.client.get(copy).content, picture.content)
+        self.send("/logout")
+        self.assertEqual(self.client.get(copy).status_code, 303)
+
+    def test_photo_validation(self):
+        self.sign_in(1)
+        idea = dict(city="Testpils", category="activity", title="Pikniks", csrf=self.csrf)
+        post = self.client.post
+        bad = ("paraugs.jpg", b"<svg></svg>", "image/jpeg")
+        denied = post("/ideas/save", data=idea, files={"image": bad})
+        self.assertEqual(denied.status_code, 400)
+        self.assertIn("Izvēlies derīgu", denied.text)
+        self.assertEqual(post("/ideas/save", data=idea, files={"csrf": bad}).status_code, 400)
+        self.assertEqual(post("/ideas/save", data=idea, files=[("image", bad)] * 2).status_code, 400)
+        self.assertEqual(post("/ideas/save", data=idea, files={"image": ("x", b"x" * (images.MAX_FILE + 65537))}).status_code, 413)
+        self.assertEqual(post("/ideas/save", data=dict(idea, note="x" * 65537)).status_code, 413)
+        self.assertEqual(post("/profile", data=idea, files={"image": bad}).status_code, 400)
+        self.assertEqual(database.ideas(1), [])
+
+        # Agrāk saglabātu ārējo saiti drīkst paturēt vai noņemt.
+        old = "https://example.invalid/ieprieksejais.jpg"
+        with database.connection() as db:
+            pid = db.execute("""
+                INSERT INTO ideas(user_id,title,city,category,image_url)
+                VALUES (1,'Pikniks','Testpils','activity',%s) RETURNING id
+            """, (old,)).fetchone()["id"]
+        self.assertEqual(post("/ideas/save", data=dict(idea, idea_id=pid)).status_code, 303)
+        self.assertEqual(database.ideas(1)[0]["image_url"], old)
+        self.assertEqual(post("/ideas/save", data=dict(idea, idea_id=pid, remove_image="1")).status_code, 303)
+        self.assertEqual(database.ideas(1)[0]["image_url"], "")
 
     def test_plan_and_vote(self):
         self.sign_in(1)

@@ -5,6 +5,8 @@ from decimal import Decimal, InvalidOperation
 from unicodedata import normalize
 from urllib.parse import urlsplit
 
+import images
+
 AVATARS = {"1": "Zieds", "2": "Lapas", "3": "Saulespuķe", "4": "Tauriņš",
            "5": "Mēness", "6": "Ķirši", "7": "Kalni", "8": "Kaķis"}
 
@@ -73,8 +75,8 @@ def common(data, categories):
 # Personīgās idejas papildu lauki ir neobligāti.
 def idea(data):
     return dict(**common(data, ("activity", "food")), price=money(data.get("price")),
-                url=link(data, "url"), image_url=link(data, "image_url"),
-                note=field(data, "note", "Piezīme", 1000))
+                url=link(data, "url"), note=field(data, "note", "Piezīme", 1000),
+                image_url=images.from_form(data))
 
 
 # ID jāiekļaujas PostgreSQL integer diapazonā.

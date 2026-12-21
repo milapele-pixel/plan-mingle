@@ -76,7 +76,7 @@ label { display:grid; gap:7px }
 label small { font-weight:450 }
 legend { margin-bottom:7px }
 .control { display:flex; align-items:center; position:relative; width:100%; color:var(--muted) }
-.control>.icon,.control>b,.control>img { position:absolute; pointer-events:none; width:17px }
+.control>.icon,.control>b { position:absolute; pointer-events:none; width:17px }
 .control>.icon:first-child { left:13px }
 .control>.icon:last-child,.control>b { right:12px }
 .control>.icon+input,.control>.icon+select,.control>.icon+button { padding-left:39px }
@@ -84,8 +84,17 @@ legend { margin-bottom:7px }
 .control select { appearance:none }
 .control input::-webkit-calendar-picker-indicator { opacity:0 }
 .control>b { color:var(--ink); font-size:16px }
-.control>img { right:7px; height:34px; width:35px; border-radius:7px; object-fit:cover }
-.control input[name=image_url] { padding-right:48px }
+/* Failu izvēli atver arī ar tastatūru vai pieskārienu visam laukam. */
+.idea-photo { display:grid; gap:5px }
+.photo-pick { position:relative; display:flex; align-items:center; gap:10px; padding:7px;
+  color:var(--blue); background:var(--tint); border-radius:12px; overflow:hidden }
+.photo-pick img { width:52px; height:44px; object-fit:cover; border-radius:8px; flex:none }
+.photo-pick input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.photo-pick:focus-within { outline:3px solid var(--blue); outline-offset:3px }
+.idea-photo .row { cursor:pointer; gap:8px; min-height:36px }
+.idea-photo button { color:var(--blue); justify-self:start; font-size:14px }
+#photo-status:empty { display:none }
+#photo-status.error { padding:8px }
 .search input { flex:2 1 200px }
 .search select { flex:1 1 165px }
 /* Pieslēgšanās lapas kalendāra ilustrācija un konta formas. */

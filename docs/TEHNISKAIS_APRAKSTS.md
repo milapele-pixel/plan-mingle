@@ -9,6 +9,7 @@ Pārlūks ── HTTPS ──► FastAPI (app.py) ──► Jinja2 veidnes, CSS 
                          │
                          ├── sessions.py       profila sesija un pieteikšanās mēģinājumi
                          ├── validation.py     ievades pārbaude serverī
+                         ├── images.py         foto pārbaude un samazināšana
                          │
 Claude ── HTTPS ──► /mcp │
                  mcp_server.py
@@ -27,6 +28,7 @@ Viens Python process apkalpo gan FastAPI lapas, gan FastMCP rīkus. Pārlūks no
 | Meklēt savus pasākumus | `GET /events?q=Rīga` | `database.events` atlasa dalībnieces pasākumus pēc nosaukuma vai pilsētas. |
 | Atvērt pasākumu | `GET /events/{event_id}` | `database.event` pārbauda dalību un nolasa pasākumu. |
 | Pievienot vai labot ideju | `POST /ideas/save` | `database.save_idea` pārbauda ievadi ar `validation.idea`. Labojot ideju, SQL pārbauda idejas ID no formas un īpašnieces ID no sesijas. |
+| Atvērt pievienotu foto | `GET /photos/{collection}/{idea_id}` | `database.photo` pārbauda īpašnieci (`ideas`) vai dalību attiecīgajā pasākumā (`events`). |
 | Izveidot pasākumu | `POST /events/new` | `database.create_event` pārbauda formu un izveido saistītos ierakstus. |
 | Mainīt pieejamību, balsot vai apstiprināt | `POST /events/{event_id}/{action}` | `app.change_event` pēc darbības nosaukuma izvēlas `save_availability`, `vote` vai `confirm`. |
 
@@ -49,6 +51,14 @@ Katram profilam var būt viena aktīva grupas uzaicinājuma saite. Tā der 24 st
 
 Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaicinātās dalībnieces un ideju kopijas pēc pilsētas un kategorijas. Ja kādā vajadzīgajā kategorijā trūkst ideju, serveris atsauc visu darbību. Personīgās idejas dzēšana kopijai iestata `source_id` vērtību `NULL`. Pasākuma vēsture saglabājas.
 
+## Attēli no datora vai telefona
+
+1. Idejas forma lieto `multipart/form-data`. Laukā `image` var izvēlēties vienu failu. Saite uz idejas vietni paliek laukā `url`. Pārlūka priekšskatījums izmanto pagaidu adresi `blob:`, ko lapas drošības politika atļauj attēliem.
+2. Funkcija `app.read_form` skaita saņemtos baitus. Tikai idejas saglabāšanai papildus formas 64 KiB atļauts viens attēls līdz 10 MiB. `images.from_form` noraida patvaļīgu attēla adresi. `images.thumbnail` pārbauda formātu pēc satura un ierobežo izmēru līdz 25 megapikseļiem. Atbalstīti JPEG, PNG, WebP un HEIC/HEIF. SVG failus nepieņem.
+3. Lai taupītu servera atmiņu, programma vienlaikus apstrādā vienu foto. Pillow un pillow-heif nolasa attēlu, pielāgo orientāciju un samazina garāko malu līdz 1024 pikseļiem. Jaunais JPEG satur tikai attēlu bez sākotnējiem EXIF un GPS datiem. Tā izmērs nepārsniedz 200 KiB.
+4. Serveris pārvērš JPEG baitus Base64 tekstā un ar formāta norādi glabā esošajā laukā `ideas.image_url`. Labošana bez jauna faila saglabā arī agrāko ārējo attēla saiti. Izvēle `remove_image=1` noņem personīgās idejas foto. Agrāk izveidotās kopijas tabulā `event_ideas` paliek nemainīgas.
+5. Saraksts un pasākums saņem īsas iekšējas adreses. Pārlūks attēlu ielādē atsevišķi pēc piekļuves pārbaudes. MCP vaicājumā attēla lauks ir tukšs. Katrs pasākums glabā savu kopiju, tāpēc daudzām lielām kolekcijām vajadzētu atsevišķu failu glabātuvi.
+
 ## Aprēķini un datu pārbaude
 
 - **Visa diena.** Ja atzīmēta rūtiņa `all_day`, serveris saglabā `events.duration` kā `NULL`. Katrai dienai ir viena izvēle. Lapa un MCP rāda tikai datumu. MCP laukā `all_day` atgriež `true`, un intervāla beigas ir nākamais datums.
@@ -61,6 +71,8 @@ Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaici
 - **Kalendārs.** Funkcija `app.calendar_url` pārveido izvēlēto Rīgas laiku uz UTC un izveido aizpildītu Google Calendar saiti. Visas dienas saitei izmanto izvēlēto datumu un nākamās dienas datumu bez pulksteņa laika. Lietotāja pati saglabā ierakstu.
 
 ## MCP rīki
+
+Claude savienotājā ievada `https://planmingle-1hem.onrender.com/mcp`. Rezultātus salīdzina ar [publisko lapu](https://planmingle-1hem.onrender.com).
 
 Claude pēc jautājuma un rīku aprakstiem izvēlas rīku un izsauc to pa HTTP ceļā `/mcp`. Katram rīkam ir viens parametrs `event`. Veselu skaitli vai tekstu tikai ar cipariem serveris uztver kā ID. Citu tekstu salīdzina ar pilnu pasākuma nosaukumu, neņemot vērā burtu lielumu. Vienādu nosaukumu gadījumā jāprecizē ID. Ja ieraksta nav, rīks atbild “Pasākums nav atrasts.”
 

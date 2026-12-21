@@ -236,13 +236,12 @@ function webAddress(text) {
   return "";
 }
 
-// Priekšskatījuma attēlu ielādējam pēc nelielas pauzes rakstīšanā.
+// Kartītē priekšskatām formas laukus pirms idejas saglabāšanas.
 const editor = document.querySelector("#idea-form");
 if (editor) {
   const fields = editor.elements;
   const preview = document.querySelector(".preview");
-  const pictures = [editor.querySelector("[data-thumb]"), preview.querySelector("img")];
-  let timer;
+  const showPhoto = setupPhoto(editor, preview);
   function refreshIdea() {
     const category = fields.category.value;
     const title = fields.title.value.trim();
@@ -258,22 +257,12 @@ if (editor) {
     if (address) link.href = address;
     else link.removeAttribute("href");
 
-    // Arī pirms saglabāšanas parādām lokālo attēlu, ja saite neder.
-    let photo = category === "food" ? "pasta" : "art";
-    if (/keramik/i.test(title)) photo = "clay";
-    else if (/glezn/i.test(title)) photo = "paint";
-    else if (/pica/i.test(title)) photo = "pizza";
-    const fallback = "/static/photos/" + photo + ".jpg";
-    const source = webAddress(fields.image_url.value) || fallback;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      for (const image of pictures) {
-        image.onerror = () => { image.onerror = null; image.src = fallback; };
-        if (image.getAttribute("src") !== source) image.src = source;
-      }
-    }, 200);
+    showPhoto(title, category);
   }
-  editor.addEventListener("input", refreshIdea);
+  editor.addEventListener("input", event => {
+    if (event.target.type !== "file" && event.target.type !== "checkbox") refreshIdea();
+  });
+  editor.addEventListener("change", refreshIdea);
   refreshIdea();
 }
 
@@ -453,4 +442,62 @@ if (planner) {
     };
   }
   step(1, false);
+}
+
+// Lokālo failu nosūtām serverim tikai kopā ar idejas formu.
+function setupPhoto(form, preview) {
+  const input = form.elements.image;
+  const remove = form.elements.remove_image;
+  const cancel = form.querySelector("[data-cancel-photo]");
+  const status = form.querySelector("#photo-status");
+  const thumb = form.querySelector("[data-thumb]");
+  const saved = remove ? thumb.getAttribute("src") : "";
+  let local = "";
+  let failed = "";
+
+  input.addEventListener("change", () => {
+    if (local) URL.revokeObjectURL(local);
+    local = failed = "";
+    const file = input.files[0];
+    const tooBig = file && file.size > 10 * 1024 * 1024;
+    const message = tooBig ? "Attēls pārsniedz 10 MiB. Izvēlies mazāku failu." : "";
+    input.setCustomValidity(message);
+    status.classList.toggle("error", !!message);
+    status.textContent = message || file?.name || "";
+    cancel.hidden = !file;
+    if (remove) {
+      if (file) remove.checked = false;
+      remove.closest("label").hidden = !!file;
+    }
+    if (file && !tooBig) local = URL.createObjectURL(file);
+  });
+  cancel.onclick = () => {
+    input.value = "";
+    input.dispatchEvent(new Event("change", { bubbles:true }));
+    input.focus();
+  };
+
+  return (title, category) => {
+    // Noklusējuma foto atbilst kartītes izvēlei veidnē.
+    let photo = category === "food" ? "pasta" : "art";
+    if (/keramik/i.test(title)) photo = "clay";
+    else if (/glezn/i.test(title)) photo = "paint";
+    else if (/pica/i.test(title)) photo = "pizza";
+    const fallback = "/static/photos/" + photo + ".jpg";
+    const source = local || (remove?.checked ? "" : saved);
+    for (const image of [thumb, preview.querySelector("img")]) {
+      const url = source && source !== failed ? source : fallback;
+      image.onerror = () => {
+        image.onerror = null;
+        if (url === fallback) return;
+        failed = url;
+        // HEIC failu var apstrādāt serveris, arī ja pārlūkā tas neatveras.
+        if (local && url === local) {
+          status.textContent = input.files[0].name + " · Priekšskatījums nav pieejams. Failu pārbaudīs saglabājot.";
+        }
+        image.src = fallback;
+      };
+      if (image.getAttribute("src") !== url) image.src = url;
+    }
+  };
 }

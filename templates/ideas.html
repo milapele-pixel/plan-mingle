@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Manas idejas{% endblock %}
 {# Atrodam labojamo ideju un saglabājam ievadi pēc kļūdas. #}
-{% set original = ideas|selectattr('id','equalto',edit_id)|first|default({}) %}
+{% set original = ideas|selectattr('id','equalto',form.get('idea_id',edit_id)|int)|first|default({}) %}
 {% set data = form or original %}
 {% set current_id = data.get('idea_id') or edit_id %}
 {% set opened = current_id or request.query_params.get('new') or error %}
@@ -10,7 +10,7 @@
   {% elif opened %}<a class="plain" href="/ideas" aria-label="Atcelt">{{ icon('close') }}</a>{% endif %}
 {% endblock %}
 {% block content %}
-{% set initial_photo = fallback(original) if original else '/static/photos/pasta.jpg' %}
+{% set initial_photo = original.image_url or (fallback(original) if original else '/static/photos/pasta.jpg') %}
 {% if opened %}
 <h1>{{ 'Rediģēt ideju' if current_id else 'Pievienot ideju' }}</h1>
 {# Dzēšanas pogām ir atsevišķa forma. #}
@@ -18,7 +18,7 @@
 <form hidden method="post" id="delete" action="/ideas/{{ current_id|int }}/delete" data-delete>{{ token() }}</form>
 {% endif %}
 <div class="idea-layout">
-  <form method="post" action="/ideas/save" class="panel editor" id="idea-form">
+  <form method="post" action="/ideas/save" enctype="multipart/form-data" class="panel editor" id="idea-form">
     {{ token() }}
     <input type="hidden" name="idea_id" value="{{ current_id or '' }}">
     <label>Nosaukums<input name="title" value="{{ data.get('title') or '' }}" required maxlength="120" placeholder="Piemēram, Pica terasē"></label>
@@ -40,7 +40,22 @@
     </div>
     <label>Saite<span class="control">{{ icon('link') }}<input type="url" name="url" placeholder="https://" value="{{ data.get('url') or '' }}" maxlength="2048">{{ icon('external') }}</span></label>
     <label>Piezīme<textarea rows="1" name="note" maxlength="1000">{{ data.get('note') or '' }}</textarea></label>
-    <label>Attēla saite<span class="control">{{ icon('image') }}<input type="url" name="image_url" placeholder="https://" value="{{ data.get('image_url') or '' }}" maxlength="2048"><img src="{{ initial_photo }}" alt="" data-thumb referrerpolicy="no-referrer"></span></label>
+    {# Foto nav obligāts. Esošo saglabā līdz aizstāšanai vai noņemšanai. #}
+    <div class="idea-photo">
+      <label class="photo-pick">
+        <img src="{{ initial_photo }}" alt="" data-thumb referrerpolicy="no-referrer">
+        {{ icon('image') }} Pievienot attēlu
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+               aria-describedby="photo-formats photo-status">
+      </label>
+      <small id="photo-formats">JPEG, PNG, WebP vai HEIC/HEIF · līdz 10 MiB un 25 MP</small>
+      <small id="photo-status" role="status"></small>
+      <button type="button" class="plain" data-cancel-photo hidden>Atcelt atlasi</button>
+      {% if original.image_url %}
+      <label class="row"><input type="checkbox" name="remove_image" value="1"
+        {% if form.get('remove_image') == '1' %}checked{% endif %}> Noņemt attēlu</label>
+      {% endif %}
+    </div>
     <div class="actions">
       {% if current_id %}<button class="danger desktop" form="delete">{{ icon('trash') }} Dzēst ideju</button>
       {% else %}<a class="plain desktop" href="/ideas">Atcelt</a>{% endif %}
