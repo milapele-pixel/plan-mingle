@@ -1,0 +1,80 @@
+# PlanMingle lietotāja pamācība
+
+PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt un kur paēst. Katra var plānot jaunu pasākumu. Gala plānu apstiprina tā dalībniece, kura pasākumu izveidoja.
+
+Šī ir demonstrācijas grupa. Lieto tikai izdomātus datus. Publiskais Claude savienotājs var parādīt pasākuma nosaukumu, dalībnieču segvārdus, pieejamības kopsavilkumu un kopējos rezultātus.
+
+## Pieslēgšanās un izrakstīšanās
+
+1. Datorā vai telefonā atver lietotnes HTTPS saiti no darba lapas T3 rindas V1.
+2. Izvēlies sava demonstrācijas profila attēlu. Ja segvārds nav pareizs, spied **Mainīt profilu**.
+3. Ievadi privāti saņemto sešciparu PIN ar ekrāna pogām vai tastatūru. Pēc sestā cipara lietotne automātiski pārbauda PIN. Neievadi to sarunā ar Claude.
+4. Sākumlapā pārbaudi savu segvārdu. Telefonā izvēlne atrodas ekrāna apakšā, datorā kreisajā pusē.
+5. Lai beigtu darbu vai mainītu profilu, telefonā atver **Profils** vai datorā nospied savu attēlu. Izvēlies **Izrakstīties**.
+
+## Ideju saraksts
+
+1. Atver **Manas idejas** un spied **Pievienot ideju**.
+2. Ievadi nosaukumu, piemēram, “Pastaiga parkā”, izvēlies kategoriju **Aktivitātes** un ievadi pilsētu “Rīga”. Kafejnīcai izvēlies **Ēdināšana**.
+3. Ja ideja ir bez maksas, ievadi cenu 0. Ja cenu nezini, atstāj lauku tukšu. Pēc izvēles pievieno saiti, attēla adresi un piezīmi. Izmanto pilnas tīmekļa adreses, kas sākas ar `https://` vai `http://`.
+4. Datorā labajā pusē apskati priekšskatījumu. Spied **Saglabāt ideju**. Pārbaudi kartīti sarakstā. Ja attēls nav pieejams, kartītē parādīsies viens no lietotnes fotoattēliem.
+5. Lai atrastu ierakstu, ievadi nosaukuma, pilsētas vai piezīmes fragmentu, izvēlies kategoriju un spied **Meklēt**. Poga **Notīrīt** noņem atlasi.
+6. Spied **Labot**, maini laukus un izvēlies **Saglabāt izmaiņas**. Lai izņemtu ideju no saraksta, spied **Dzēst** un apstiprini. Jau izveidoto pasākumu ideju kopijas paliks nemainīgas.
+
+## Jauna pasākuma izveide
+
+1. Sākumā vai sadaļā **Pasākumi** spied **Plānot pasākumu**.
+2. Sadaļā **Par pasākumu** ievadi nosaukumu un pilsētu. Ja vēlies, pievieno aprakstu. Izvēlies aktivitāti, ēdināšanu vai abus veidus. Lietotne atlasīs atbilstošās idejas no visu dalībnieču sarakstiem.
+3. Telefonā spied **Turpināt**. Datorā laiku un dalībnieces redzēsi labajā pusē.
+4. Spied **Izvēlies datumus**. Ar bultiņām pārslēdz mēnešus, atzīmē pirmo un pēdējo dienu un spied **Saglabāt datumus**. Vienai dienai pietiek ar vienu nospiedienu. Intervāls kopā ar abām robežām drīkst aptvert līdz 31 dienai.
+5. Norādi ilgumu no 1 līdz 15 veselām stundām. Budžetu personai vari izlaist. Budžets palīdz salīdzināt izmaksas un neizslēdz dārgākas idejas.
+6. Atzīmē uzaicinātās dalībnieces. Zvaigznīte apzīmē tevi kā organizatori. Telefonā spied **Turpināt**, datorā **Pārbaudīt ielūgumu**.
+7. Pārbaudi ielūgumu. Lai labotu izvēli, izmanto zīmuļa pogu vai atgriezies iepriekšējā solī. Spied **Izveidot pasākumu**. Uzaicinātās tagad redz pasākumu savā profilā.
+8. Ja vajadzīga saite, datorā spied **Kopēt saiti**, telefonā izmanto saites ikonu. Nosūti saiti uzaicinātajām. Saite pati nepiešķir piekļuvi.
+
+## Dalība un balsošana
+
+1. Atver **Pasākumi**, ievadi nosaukumu vai pilsētu, spied **Meklēt** un izvēlies kartīti. Atzīme **Gaida tavu atbildi** norāda uz neiesniegtu pieejamību vai atlikušu balsojumu.
+2. Sadaļā **Kad tu tiec?** izvēlies dienu. Spied vai velc pāri brīvajām stundām. Ar tastatūru izmanto Tab un atstarpes taustiņu. Atkārtota izvēle atceļ atzīmi. Laiks ir pēc Rīgas laika.
+3. Piemēram, brīvam laikam no plkst. 18.00 līdz 21.00 atzīmē **18–19**, **19–20** un **20–21**. Pārslēdz dienu un turpini atzīmēt stundas.
+4. Spied **Saglabāt pieejamību**. Ja netiec, atstāj visas dienas tukšas un saglabā. Tādā gadījumā organizatore redzēs, ka esi atbildējusi. Lai ko mainītu, atver **Mana pieejamība · labot** un saglabā vēlreiz.
+5. Balso par katru ideju, arī savējo. Poga **Gribu** vai **Negribu** saglabā balsi un atver nākamo ideju. Pārējās dalībnieces nav jāgaida.
+6. Lai mainītu atbildi, atver **Labot iepriekšējo balsi**, izvēlies ideju un balso vēlreiz. Balss aizstāj iepriekšējo. Pēc gala plāna apstiprināšanas labojumi vairs nav iespējami.
+
+## Rezultāti un kalendārs
+
+1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. **Pieejamības siltumkarte** rāda brīvo cilvēku skaitu katrā stundā atsevišķi. Lai redzētu jaunākās atbildes, pārlādē lapu pēc savu izmaiņu saglabāšanas.
+2. Kad visas ir nobalsojušas par katru ideju, atver **Rezultāti**. Trīs “Gribu” no četrām dalībniecēm dod 75 % atbalstu. Idejas ar vienādu balsu skaitu dala vietu savā kategorijā. Lai izvērstu visu sarakstu, spied **Visas**.
+3. Ja organizē pasākumu, atzīmē piemērotāko laiku. Ja neviens ieteikums neder, atver **Izvēlēties citu laiku**. Telefonā spied **Skatīt balsojumu**.
+4. Izvēlies vienu ideju katrā vajadzīgajā kategorijā. Datorā izvēles ir blakus laikiem. Telefonā spied **Pārskatīt izvēli**. Pārbaudi izmaksas, brīdinājumus par nezināmām cenām un budžeta pārsniegumu.
+5. Pārliecinies par izvēli un spied **Apstiprināt pasākumu**. Visas uzaicinātās tagad redz pasākuma plānu.
+6. Spied **Pievienot Google Calendar**, pārbaudi informāciju jaunajā cilnē un Google kalendārā spied **Saglabāt**. Pēc norises beigām pasākuma kartīti atradīsi sadaļā **Pasākumu vēsture** vai telefonā **Vēsture**.
+
+## Claude savienošana un pārbaude
+
+1. Kad lietotne ir publicēta, atver Claude sadaļu **Customize** un izvēlies **Connectors**. Spied **Add**, izvēlies **Custom** un pēc tam **Web**.
+2. Ievadi nosaukumu **PlanMingle** un publisko HTTPS adresi no T3 rindas V3. Tā beidzas ar `/mcp`. Spied **Continue**, pārbaudi autentifikācijas iestatījumus un pabeidz pieslēgšanu. PlanMingle publiskajiem lasīšanas rīkiem profila PIN nav vajadzīgs. Pārliecinies, ka savienotājs ir ieslēgts izvēlētajā sarunā. Skati arī [Claude savienotāju pamācību](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
+3. Vispirms atver pasākumu lapā un apskati datus. Tad uzdod jautājumu Claude. Ja Claude lūdz atļauju, pārbaudi rīka nosaukumu un atļauj lasīšanu.
+4. Salīdzini rīka atbildi ar lapu. Lai pārbaudītu izmaiņas, saglabā vēl vienas dalībnieces pieejamību un atkārto to pašu jautājumu, lūdzot rīku izsaukt vēlreiz.
+
+| Pārbaudāmā informācija | Piemērots rīks |
+| --- | --- |
+| Dalībnieces, kas vēl nav iesniegušas pieejamību | `get_event_status` |
+| Laiks, kad dalībnieces var satikties uz visu pasākuma ilgumu | `find_best_dates` |
+| Aktivitāšu un ēdināšanas vietu tops | `get_voting_results` |
+
+Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb skaitli adresē aiz `/events/`.
+
+## Ja kaut kas neizdodas
+
+| Situācija | Rīcība |
+| --- | --- |
+| Nevar pieslēgties | Pārbaudi profilu un PIN. Pēc vairākiem kļūdainiem mēģinājumiem pagaidi un mēģini vēlreiz. |
+| Pasākums nav redzams | Pārbaudi profilu, notīri meklēšanu un noskaidro, vai organizatore tevi iekļāva sarakstā. |
+| Formā parādās kļūda | Izlabo norādīto lauku. Piemēram, nosaukumā ar atstarpēm vien nepietiek. |
+| Trūkst piemērotu ideju | Vispirms pievieno ideju vajadzīgajā pilsētā un kategorijā. Ja izvēlēti abi veidi, katrā vajag vismaz vienu ideju. Tad izveido pasākumu vēlreiz. |
+| Nav kopīga laika | Apskati, kuras vēl nav atbildējušas, un salīdzini labākos daļējos intervālus. |
+| Vēl nav rezultātu | Dalībnieču sarakstā pārbaudi atlikušo balsu skaitu. |
+| Claude neatrod pasākumu | Pārbaudi pilno nosaukumu vai izmanto pasākuma ID. |
+| Claude neizsauc rīku | Atver publisko lapu, pagaidi, līdz serveris atbild, pārbaudi V3 adresi un savienotāja pieejamību sarunā. Ja savienotāja pievienošanas iespējas nav, pārbaudi konta tiesības. |
+
