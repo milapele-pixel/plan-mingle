@@ -1,18 +1,18 @@
 # PlanMingle aizstāvēšanas runas piezīmes
 
-Atver `prezentacija.html` pārlūkā. Slaidiem izmanto bultiņas pa labi un pa kreisi. Dažas minūtes pirms demonstrācijas atver lietotnes un Claude cilnes. Pārbaudi, ka lapa atbild un sarunā ir ieslēgts PlanMingle savienotājs. Pirms ekrāna kopīgošanas aizver failus un cilnes ar piekļuves datiem.
-
 ## 1. PlanMingle
+
+Ja izmanto prezentācijas HTML versiju, pārlūkā atver `prezentacija.html`. Slaidiem izmanto bultiņas pa labi un pa kreisi. Dažas minūtes pirms demonstrācijas atver lietotnes un Claude cilnes. Pārbaudi, ka lapa atbild un sarunā ir ieslēgts PlanMingle savienotājs. Pirms ekrāna kopīgošanas aizver failus un cilnes ar piekļuves datiem.
 
 “Ja draudzenes grib satikties sestdien, ar jautājumu par brīvu dienu vien nepietiek. Man jāzina, vai mēs visas varam tikties vienā laikā un cik ilgi. Tāpēc izvēlējos veidot PlanMingle.”
 
 Titullapā redzama lietotnes kalendāra ikona no `templates/plans.svg`.
 
-## 2. Sestdienas plāns
+## 2. Kur palika sestdienas plāns?
 
 “Pieņemsim, ka vienai draudzenei jāiet prom astoņos, bet otra tiek tikai sešos. Viņas abas var tikties sestdien, taču trim stundām laika nepietiks. Sarakstē šādu nesakritību var viegli palaist garām.”
 
-## 3. Dalībnieču ceļš
+## 3. Kā top kopīgais plāns
 
 “Grupas uzaicinājuma saite der vienai reģistrācijai 24 stundās. Profilā varu mainīt vārdu un izvēlēties kādu no astoņām ikonām. Lai piedalītos konkrētā pasākumā, man jābūt tā dalībnieču sarakstā. Ar pasākuma saiti vien nepietiek.”
 
@@ -20,7 +20,7 @@ Parādi idejas kartīti un plānošanas formu. Atzīmē **Visa diena** un parād
 
 “Ja piedāvāts viss decembris un netieku tikai trīs dienas, spiežu **Tieku visās dienās** un izslēdzu trīs datumus. Ar četriem klikšķiem esmu izvēlējusies 28 dienas. Ja darbdienās tieku tikai vakaros, varu vienas dienas stundas piemērot visām darbdienām un beigās norādīt izņēmumus.”
 
-## 4. Tehniskā uzbūve
+## 4. Viena datubāze lapai un Claude
 
 “Katram pasākumam ir unikāls numurs jeb ID. Tabulas `event_participants` lauks `event_id` atsaucas uz `events.id`. Tādēļ vienam pasākumam var piesaistīt vairākas dalībnieces.”
 
@@ -28,7 +28,13 @@ Parādi idejas kartīti un plānošanas formu. Atzīmē **Visa diena** un parād
 
 Parādi, kā `database.py` funkcija `detail` sagatavo pasākuma datus. Pārlūks saņem HTML lapu, bet Claude saņem izvēlētos laukus no MCP rīka. Abi izmanto aprēķinus failā `matching.py`.
 
-## 5. Kopīgais laiks
+## 5. Kā saistītas 8 Supabase PostgreSQL tabulas?
+
+“Piemēram, Anna ir viena lietotāja tabulā `users`. Viņas profils var piedalīties vairākos pasākumos. Tabulā `event_participants` vienā rindā glabājas Annas profila ID un “Meiteņu vakara” ID. Ārējās atslēgas sasaista šo rindu ar abiem ierakstiem.”
+
+“Ja Anna 25. decembrī var ierasties no plkst. 18.00 līdz 21.00, lietotne tabulā `availability` saglabā trīs stundu atzīmes šim pasākumam. Annas balss tabulā `votes` attiecas uz pasākuma idejas kopiju. Ja Render pārstartē lietotni, tā no jauna pieslēdzas tai pašai PostgreSQL datubāzei Supabase vidē, un Annas atzīmes joprojām ir pieejamas.”
+
+## 6. Vai visas tiek uz trim stundām?
 
 Piemērs uz slaida ir izdomāts algoritma skaidrošanai. Pirmajā stundā tiek Anna un Māra, otrajā visas trīs, pēdējā Anna un Elza. Visos sarakstos paliek tikai Anna. Matemātikā to sauc par kopu šķēlumu.
 
@@ -36,13 +42,13 @@ Parādi `matching.py` funkciju `schedule`. Katrā iespējamajā sākuma stundā 
 
 “Atbilde bez atzīmēm nozīmē, ka netieku. Datubāzē paliek iesniegšanas laiks, tāpēc pārējās redz, ka esmu atbildējusi.”
 
-## 6. Balsošana
+## 7. Kā rēķināt atbalstu idejai?
 
 “Piemērā viena dalībniece nospieda ‘Negribu’. Ja viņa vēl nebūtu balsojusi, mēs pagaidām redzētu tikai progresu. Atbalstu rēķinu, dalot pozitīvo balsu skaitu ar visu dalībnieču skaitu un reizinot ar 100.”
 
 Parādi `ranking` un `costs` failā `matching.py`. Nezināma cena nozīmē nepilnu summu. Nulle nozīmē, ka par šo variantu nav jāmaksā.
 
-## 7. Dzīvā demonstrācija
+## 8. Ko Claude var noskaidrot?
 
 “Anna jau ir iesniegusi savu pieejamību. Kas mainīsies, ja viņa 25. decembrī tiks tikai no rīta? Pārbaudīšu, vai mainās gan labākais laiks, gan dalībnieču skaits.”
 
@@ -58,7 +64,7 @@ Pirms ekrāna kopīgošanas atver [PlanMingle](https://planmingle-1hem.onrender.
 4. **11–13 min.** Atver **Manas idejas → Pievienot ideju**. Nosaukumā ievadi tikai atstarpes, izvēlies kategoriju un aizpildi pilsētu. Spied **Saglabāt ideju**. Parādi paziņojumu *Aizpildi lauku “Nosaukums”.* Funkcija `validation.field` noņem atstarpes, tāpēc nosaukums ir tukšs.
 5. **13–15 min.** Paskaidro, kā mainījās atbilde. “Forma nosūta atzīmētās stundas. Python tās pārbauda un saglabā datubāzē. Gan lapa, gan Claude rīks izmanto vienu funkciju `schedule`, lai atrastu dalībnieces, kas tiek visas trīs stundas.”
 
-## 8. Secinājums un drošība
+## 9. Kāpēc lēmumu pieņem organizatore?
 
 “Man svarīgākais secinājums ir tas, ka kopējais balsu skaits viens pats nenosaka veiksmīgu plānu. Organizatore redz arī izmaksas un to, kuras dalībnieces var piedalīties.”
 

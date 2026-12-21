@@ -12,7 +12,7 @@ html { scroll-snap-type:y proximity }
 body { margin:0; color:#151f35; font:clamp(18px,min(2.4vw,4.2vh),42px)/1.4 "DM Sans","Segoe UI",sans-serif }
 section { padding:7vh 8vw 11vh; min-height:100svh; scroll-snap-align:start;
   display:flex; flex-direction:column; justify-content:center }
-section:nth-child(odd) { background:#f4f6fb }
+section:nth-child(6),section:nth-child(8) { background:#f4f6fb }
 h1,h2,p { margin:0 }
 h1,h2 { letter-spacing:-.04em; line-height:1.13 }
 h1 { font-size:clamp(40px,7vw,138px); color:#2349ed }
@@ -32,7 +32,16 @@ small { font-size:.72em }
 table { border-collapse:collapse; font-size:.92em; width:100% }
 td,th { text-align:left; padding:.48em .5em .48em 0; border-bottom:1px solid #d8e1f3 }
 th { white-space:nowrap; padding-right:1em }
-.times td { text-align:center }
+.times th,.times td { text-align:center; background:white }
+table:not(.times) tr:nth-child(even) { background:#f4f6fb }
+table:not(.times) tr:nth-child(odd) { background:white }
+td,th { padding-inline:.55em; border:1px solid #d5dce9 }
+.database { font-size:clamp(17px,min(2vw,3.5vh),36px); line-height:1.28 }
+.database h2 { font-size:clamp(26px,min(3.55vw,6.3vh),72px); margin-bottom:.45em }
+.database table { font-size:.85em }
+.database p { margin-top:.65em }
+.database .keys { font-size:.92em; color:#2349ed; font-weight:700 }
+.database th { width:35%; white-space:normal }
 .times .free { background:#2349ed; color:white }
 .big { font-size:2em; font-weight:700; line-height:1.1; color:#2349ed }
 /* Pogas dublē tastatūras navigāciju. */
@@ -40,13 +49,19 @@ nav { position:fixed; right:3vw; bottom:2vh; display:flex; align-items:center; b
   color:#151f35; border-radius:28px; font-size:16px; box-shadow:0 3px 20px #2111401a }
 button { cursor:pointer; padding:0 12px; height:44px; border:0; background:none; color:inherit; font-size:24px }
 button:disabled { opacity:.35; cursor:default }
+@media(min-width:701px) { .architecture table { font-size:.81em } }
 @media(max-width:700px) {
   .cover:nth-child(1) { display:flex; align-items:flex-start; justify-content:space-between }
   .cover>div { padding:7vw }
   .cover img { width:100%; height:48svh; align-self:flex-end }
   section { padding-inline:5vw }
   table { font-size:.86em }
-  .tools tr,.tools td,.tools th { display:block }
+  .tools tr,.tools td,.tools th,.database tr,.database th,.database td { display:block }
+  .database th { width:auto; padding:.25em .4em 0; border:0 }
+  .database td,.tools td { padding:.15em .4em .25em; border:0 }
+  .database .keys { font-size:clamp(13px,3.6vw,16px) }
+  .times td,.times th { padding:.4em .18em }
+  .times { font-size:clamp(14px,4vw,16px) }
   .tools th { border:0; padding-bottom:0 }
 }
 /* Šaurā ekrānā tabulas tekstam atvēlam visu rindas platumu. */
@@ -55,6 +70,11 @@ button:disabled { opacity:.35; cursor:default }
   .architecture tr,.architecture td,.architecture th { display:block }
   .architecture th { border:0; padding:.32em 0 .1em }
   .architecture td { padding:0 0 .32em }
+}
+@media screen and (max-width:380px) {
+  .database { font-size:16px; line-height:1.22; padding-top:4vh }
+  .database table { font-size:14px }
+  .architecture td,.architecture th { padding-inline:.35em; border:0 }
 }
 @page { size: 320mm 180mm; margin:0 }
 @media print {
@@ -97,7 +117,18 @@ button:disabled { opacity:.35; cursor:default }
     <tr><th>Python</th><td>Lapa un MCP rīki izmanto vienas un tās pašas funkcijas laiku un rezultātu aprēķinam.</td></tr>
     <tr><th>PostgreSQL</th><td>Tabula event_participants saista profilus ar pasākumiem. Katrs pasākums glabā savu ideju kopijas.</td></tr>
   </table>
-  <p>Izvietošanas plāns paredz vienu Render servisu un atsevišķu Supabase datubāzi.</p>
+  <p>Render darbina lietotni un MCP serveri. Supabase glabā datus PostgreSQL datubāzē.</p>
+</section>
+<section class="database">
+  <h2>Kā saistītas 8 Supabase PostgreSQL tabulas?</h2>
+  <table>
+    <tr><th>users un invitations</th><td>Lietotāju profili un vienreizēji uzaicinājumi pievienoties grupai.</td></tr>
+    <tr><th>events un event_participants</th><td>Katru pasākumu ar tā dalībniecēm saista viņu profilu ID.</td></tr>
+    <tr><th>ideas un event_ideas</th><td>Katram pasākumam lietotne saglabā izvēlēto ideju kopijas.</td></tr>
+    <tr><th>availability un votes</th><td>Katrai dalībniecei glabā pieejamo laiku un balsis par pasākuma idejām.</td></tr>
+  </table>
+  <p class="keys">users.id → event_participants.user_id<br>events.id → event_participants.event_id</p>
+  <p>Pēc Render restarta lietotne atkal pieslēdzas tai pašai Supabase datubāzei, tāpēc atbildes saglabājas.</p>
 </section>
 <section>
   <h2>Vai visas tiek uz trim stundām?</h2>
