@@ -1,0 +1,130 @@
+"""Pilns vietējais scenārijs atsevišķā, īslaicīgā testa shēmā."""
+import os
+import re
+import unittest
+from pathlib import Path
+from secrets import token_hex
+from contextlib import contextmanager
+from unittest.mock import patch
+from urllib.parse import urlparse
+
+import psycopg
+from psycopg import sql
+from fastapi.testclient import TestClient
+from psycopg.rows import dict_row
+
+import database
+from app import app, calendar_url
+from mcp_server import get_event_status, get_voting_results
+
+
+class CalendarTests(unittest.TestCase):
+    def test_riga_time(self):
+        # Plkst. 12 Rīgā vasarā atbilst 09 UTC, ziemā 10 UTC.
+        event = dict(status="confirmed", duration=1, title="Tests", city="Rīga",
+                     description="", ideas=[], activity_id=None, food_id=None)
+        for day, hour in (("2027-01-02", "10"), ("2027-07-02", "09")):
+            link = calendar_url(dict(event, start_at=day + "T12:00"))
+            self.assertIn("T" + hour + "0000Z", link)
+
+
+@unittest.skipUnless(os.getenv("RUN_LOCAL_DB_TESTS") == "1", "Nepieciešama vietējā testa datubāze")
+class FlowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # MCP serveri visai testu grupai palaižam tikai vienreiz.
+        cls.client = cls.enterClassContext(TestClient(app, follow_redirects=False))
+
+    def setUp(self):
+        self.client.cookies.clear()
+        # Testu atļaujam vienīgi lokālajai datubāzei ar demonstrācijas profiliem.
+        url = os.environ["DATABASE_URL"]
+        self.assertIn(urlparse(url).hostname, ("127.0.0.1", "localhost"))
+        admin = os.environ["ADMIN_DATABASE_URL"]
+        self.assertIn(urlparse(admin).hostname, ("127.0.0.1", "localhost"))
+        schema = "test_" + token_hex(8)
+        # Esošo lomu izmantojam atkārtoti. Kopējam tikai divus testa profilus.
+        ddl = Path("schema.sql").read_text(encoding="utf-8").replace("CREATE ROLE planmingle_app NOLOGIN;", "")
+        ddl = re.sub(r"\bplanmingle\b", schema, ddl)
+        with psycopg.connect(admin) as db:
+            db.execute(ddl)
+            self.addCleanup(self.remove_schema, admin, schema)
+            db.execute(sql.SQL("INSERT INTO {}.users SELECT * FROM planmingle.users WHERE id IN (1,4)")
+                       .format(sql.Identifier(schema)))
+
+        @contextmanager
+        def connection():
+            # Arī tests lieto ierobežoto lomu un atsevišķu savienojumu katrai darbībai.
+            with psycopg.connect(url, row_factory=dict_row) as db:
+                db.execute(sql.SQL("SET LOCAL search_path TO {}").format(sql.Identifier(schema)))
+                yield db
+
+        self.enterContext(patch.object(database, "connection", connection))
+
+    def remove_schema(self, admin, schema):
+        self.assertRegex(schema, r"^test_[0-9a-f]{16}$")
+        with psycopg.connect(admin) as db:
+            db.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+    def token(self, path):
+        page = self.client.get(path)
+        self.assertEqual(page.status_code, 200)
+        return re.search(r'name="csrf" value="([^"]+)"', page.text)[1]
+
+    def sign_in(self, uid):
+        data = dict(csrf=self.token("/login"), user_id=uid, pin=os.environ[f"DEMO_PIN_{uid}"])
+        self.assertEqual(self.client.post("/login", data=data).status_code, 303)
+        self.csrf = self.token("/profile")
+
+    def send(self, path, status=303, **values):
+        response = self.client.post(path, data=dict(values, csrf=self.csrf))
+        self.assertEqual(response.status_code, status, path)
+        return response
+
+    def test_invite_and_logout(self):
+        # Gan ar anonīmu sesiju, gan bez tās saglabājas uzaicinājuma adrese.
+        for _ in range(2):
+            self.assertEqual(self.client.get("/events/1").headers["location"], "/login?event=1")
+            self.client.get("/login")
+        self.sign_in(1)
+        self.assertEqual(self.client.post("/logout").status_code, 403)
+        self.send("/logout")
+        self.assertEqual(self.client.get("/profile").status_code, 303)
+
+    def test_plan_and_vote(self):
+        self.sign_in(1)
+        # Noraidām divas ievades pat tad, ja pārlūka pārbaudes ir apietas.
+        idea = dict(city="Testpils", category="activity", title="Pārgājiens")
+        self.send("/ideas/save", 400, **idea, price="-1")
+        self.send("/ideas/save", 400, **idea, url="javascript:void(0)")
+        self.send("/ideas/save", **idea, price="0")
+        original = database.ideas(1, "Testpils")[0]["id"]
+        result = self.send("/events/new", **idea, duration=2, participant_ids=["4"],
+                           start_date="2027-07-02", end_date="2027-07-02")
+        path = result.headers["location"]
+        eid = int(path.split("/")[-1])
+        copy = database.event(1, eid)["ideas"][0]["id"]
+
+        # Personīgās idejas dzēšana nedrīkst mainīt kopiju.
+        self.send(f"/ideas/{original}/delete")
+        self.assertEqual(self.client.get(path).status_code, 200)
+        self.send(path + "/vote", 400, idea_id=copy, liked="1")
+        self.send(path + "/availability", slots=["2027-07-02T10:00", "2027-07-02T11:00"])
+        for liked in ("0", "1", "1"):
+            self.send(path + "/vote", idea_id=copy, liked=liked)
+        self.assertEqual(get_event_status(eid)["votes"], 1)
+        self.assertNotIn("results", get_voting_results(eid))
+
+        # Tukša izvēle ir iesniegta atbilde. Uzaicinātā nedrīkst apstiprināt.
+        self.sign_in(4)
+        self.send(path + "/availability")
+        self.assertEqual(get_event_status(eid)["waiting"], [])
+        self.send(path + "/vote", idea_id=copy, liked="1")
+        self.assertEqual(get_voting_results(eid)["results"][0]["percent"], 100)
+        choice = dict(start_at="2027-07-02T10:00", activity_id=copy)
+        self.send(path + "/confirm", 403, **choice)
+        self.sign_in(1)
+        self.send(path + "/confirm", **choice)
+        self.assertIn("calendar.google.com", self.client.get(path).text)
+        self.send(path + "/vote", 400, liked="0", idea_id=copy)
+        self.assertEqual(database.event(1, eid)["status"], "confirmed")
