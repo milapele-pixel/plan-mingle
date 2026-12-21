@@ -2,8 +2,8 @@
 {% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
 {% macro money(value) %}{{ ('%.2f'|format(value)|replace('.', ',')|replace(',00','')) ~ ' €' if value is not none and value is defined else 'Cena nav zināma' }}{% endmacro %}
-{% macro brand() %}<a class="brand" href="/"><img src="/static/mark.svg" alt="">PlanMingle</a>{% endmacro %}
-{% macro avatar(person) %}<img class="avatar" alt="" src="/static/photos/{{ person.id }}.jpg">{% endmacro %}
+{% macro brand() %}<a class="brand" href="/">PlanMingle</a>{% endmacro %}
+{% macro avatar(person) %}<img class="avatar" alt="" src="/static/avatars/{{ person.id }}.svg">{% endmacro %}
 {# Atbilstošs vietējais foto, ja idejai nav attēla saites. #}
 {% macro fallback(idea) -%}
 /static/photos/{{ 'clay' if 'keramik' in idea.title|lower else 'paint' if 'glezn' in idea.title|lower else 'pizza' if 'pica' in idea.title|lower else 'pasta' if idea.category == 'food' else 'art' }}.jpg
@@ -26,7 +26,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Sākums{% endblock %} · PlanMingle</title>
-  <link rel="icon" href="/static/mark.svg">
   <link rel="stylesheet" href="/static/fonts.css">
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/main.js"></script>
@@ -50,7 +49,7 @@
       {% endfor %}
       <a class="history" href="/events?history=1" {% if history %}aria-current="page"{% endif %}>{{ icon('history') }}Pasākumu vēsture</a>
     </nav>
-    <a class="account" href="/profile">{{ avatar(user) }}{{ user.nickname }}{{ icon('more') }}</a>
+    <a class="account" href="/profile">{{ avatar(user) }}{{ user.nickname }}</a>
   </aside>
   {% endif %}
   <main class="wrap">
@@ -60,16 +59,17 @@
     {% set editing = route.startswith('/ideas') and (edit_id or request.query_params.get('new') or error) %}
     {% set parent = '/ideas' if editing else '/events' if planning or event is defined else '/' %}
     <div class="topbar">
+      {% if route == '/' %}
+      <div class="mobile">{{ brand() }}</div>
+      {% else %}
       <a class="back" href="{{ parent }}">
-        {% if route == '/' %}<img src="/static/mark.svg" alt="">PlanMingle
-        {% else %}
         {{ icon('back') }}
         {% if editing %}Manas idejas
         {% elif planning %}<span class="desktop">Pasākumi</span><span class="mobile">Plānot pasākumu</span>
         {% elif event is defined %}{{ event.title if event.complete and event.status != 'confirmed' else 'Pasākumi' }}
         {% else %}Sākums{% endif %}
-        {% endif %}
       </a>
+      {% endif %}
       <div class="tools desktop">
         {% block desktop_actions %}{% endblock %}
         <a aria-label="Pasākumi, kas gaida tavu atbildi" href="/events?waiting=1">{{ icon('bell') }}</a>

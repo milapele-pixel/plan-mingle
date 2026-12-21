@@ -85,7 +85,7 @@
 .ev-tick { display:inline-grid; place-items:center; border:1.5px solid currentColor; width:15px;
   height:15px; border-radius:50%; font-size:10px; margin-right:4px; vertical-align:middle }
 .ev-guests { overflow:hidden; padding:0 22px 10px }
-.ev-cover { max-width:none; width:calc(100% + 44px); aspect-ratio:1.61; object-fit:cover; margin:0 -22px 20px }
+.ev-cover { max-width:none; width:calc(100% + 44px); aspect-ratio:4/3; object-fit:contain; margin:0 -22px 20px }
 .ev-final-people { display:block; margin-top:6px }
 .ev-final-people>div { display:flex; align-items:center; gap:12px; padding:12px 0 }
 .ev-final-people>div+div { border-top:1px solid var(--line) }
@@ -109,15 +109,37 @@
 .ev-day select { width:100% }
 .ev .slot { position:relative; cursor:pointer; display:block }
 .ev .slot input { position:absolute; opacity:0; padding:0; width:100%; height:100%; margin:0; cursor:pointer }
-.ev .slot span,.ev-heat { display:block; border:1px solid var(--line); font-variant-numeric:tabular-nums;
+.ev .slot span { display:block; border:1px solid var(--line); font-variant-numeric:tabular-nums;
   text-align:center; font-size:14px; border-radius:10px; padding:13px 2px }
 .ev .slot input:focus-visible+span { outline:3px solid var(--ink); outline-offset:2px }
-.ev .slot input:checked+span,.ev-shade-4 { color:white; background:var(--blue) }
+.ev .slot input:checked+span { color:white; background:var(--blue) }
 .ev .slot:hover span { border-color:var(--blue) }
-.ev-heat strong { display:block; font-size:18px }
-.ev-shade-1 { background:#edf2ff }
-.ev-shade-2 { background:#ccdcff }
-.ev-shade-3 { background:#9db6ff }
+/* Stundas izvietojam pilnās rindās atkarībā no pašas kartītes platuma. */
+.ev-map { container-type:inline-size }
+.ev-key,.ev-key-value,.ev-heat>span { display:flex; align-items:center; gap:5px }
+.ev-key { flex-wrap:wrap; gap:8px 12px; color:var(--muted); font-size:13px; font-weight:650 }
+.ev-key-value i { width:13px; height:13px; border-radius:4px }
+/* Šaurajā skatā paturam visu krāsu skalu vienā rindā. */
+@container (max-width:275px) {
+  .ev-key { gap:6px; justify-content:space-between; font-size:12px }
+  .ev-key-value { gap:3px }
+  .ev-key-value i { width:11px; height:11px }
+}
+.ev-heat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+@container (min-width:385px) {
+  .ev-heat-grid { grid-template-columns:repeat(5,1fr) }
+}
+.ev-heat { display:grid; place-items:center; padding:11px 1px; gap:5px; border-radius:12px;
+  font-variant-numeric:tabular-nums; line-height:1.2 }
+.ev-heat strong { font-size:18px; letter-spacing:-.03em; white-space:nowrap }
+.ev-heat>span { font-size:12px; font-weight:600; gap:3px }
+.ev-heat .icon { width:13px; height:13px; stroke-width:2 }
+.ev-shade-0 { background:#f6f8fc; color:#52617d; box-shadow:inset 0 0 0 1px #e1e7f2 }
+.ev-shade-1 { background:#e2ecff; color:#243c73 }
+.ev-shade-2 { background:#b3cbff; color:#132e6a }
+.ev-shade-3 { background:#4568c6; color:white }
+.ev-shade-4 { background:#183ebf; color:white }
+.ev-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .ev-progress { padding:12px 0; justify-content:flex-start; border-bottom:1px solid var(--line); margin-top:0 }
 .ev-progress:last-child { border-bottom:0; padding-bottom:0 }
 .ev-progress small { margin-left:auto }
@@ -192,7 +214,7 @@
   .ev-preview .ev-photo { width:62px; height:62px }
   .ev-hero { padding:0; display:grid; grid-template-columns:1.75fr 1fr; overflow:hidden; margin-bottom:20px }
   .ev-hero>div { padding:16px 8px 16px 16px; font-size:14px }
-  .ev-hero img { width:100%; height:100%; object-fit:cover }
+  .ev-hero img { width:100%; aspect-ratio:4/3; object-fit:contain; align-self:center }
   .ev-hero h2.ev-mobile { margin:8px 0 16px; font-size:22px }
   .ev-hero h2:not(.ev-mobile) { font-size:16px; letter-spacing:-.02em; margin:0 0 5px }
   .ev-item { padding:9px; gap:12px; margin-top:10px; border-radius:13px }

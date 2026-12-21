@@ -30,13 +30,12 @@ img { display:block; max-width:100% }
 .panel { background:white; padding:24px; border-radius:16px }
 .narrow { max-width:610px }
 .brand { color:var(--ink); font-size:23px; font-weight:800; gap:7px; line-height:1.2 }
-.brand img,.back img { width:30px }
 .back { color:var(--muted); font-size:14px; font-weight:650 }
 .back:hover,.brand:hover,.sidebar a:hover { text-decoration:none; color:var(--blue) }
 .topbar { min-height:38px; margin-bottom:16px }
 .topbar+* { margin-top:0 }
 .topbar+h1,.topbar+.between { margin-bottom:25px }
-.tools { gap:21px }
+.tools { gap:21px; margin-left:auto }
 .tools>a { display:flex; color:var(--ink); position:relative }
 .tools a:hover { color:var(--blue) }
 .tools a[href*="waiting"]::after { content:""; position:absolute; width:6px; height:6px; top:-1px; right:0; border-radius:50%; background:#ef724a; border:2px solid white }
@@ -50,7 +49,6 @@ img { display:block; max-width:100% }
 .history::before { content:""; position:absolute; top:-16px; height:1px; background:var(--line); left:0; right:0 }
 .sidebar nav a:hover,.sidebar nav a[aria-current] { background:var(--tint); color:var(--blue); font-weight:750 }
 .sidebar .account { margin-top:auto; color:var(--ink); font-size:15px; font-weight:700; padding-inline:0 }
-.account .icon { margin-left:auto }
 /* Galvenās pogas un sekundārās darbības. */
 button,.button,input,textarea,select { font:inherit; border-radius:10px; padding:11px 14px; min-height:46px; max-width:100% }
 button,.button { display:inline-flex; align-items:center; justify-content:center; padding:12px 23px; gap:8px; min-height:50px; border:0; background:var(--blue); color:white; font-weight:700; cursor:pointer }
@@ -90,12 +88,12 @@ legend { margin-bottom:7px }
 .control input[name=image_url] { padding-right:48px }
 .search input { flex:2 1 200px }
 .search select { flex:1 1 165px }
-/* Pieslēgšanās lapas fotogrāfija un profilu izvēle. */
+/* Pieslēgšanās lapas kalendāra ilustrācija un profilu izvēle. */
 .guest { min-height:100svh; background:white; display:grid; align-items:center }
 .guest .wrap { max-width:1500px; padding:24px }
 .welcome { display:grid; grid-template-columns:52% 48%; min-height:min(850px,calc(100svh - 48px)) }
-.intro { border-radius:17px; overflow:hidden; background:var(--lime); position:relative; display:flex; align-items:end; min-height:650px }
-.intro>img { position:absolute; top:0; width:100%; height:76%; object-fit:cover }
+.intro { border-radius:17px; overflow:hidden; background:var(--tint); display:grid; grid-template-rows:1fr auto; min-height:650px }
+.intro>img { width:100%; height:100%; min-height:0; object-fit:contain; contain:size }
 .intro>div { background:var(--lime); position:relative; width:100%; padding:35px 36px 42px }
 .intro h1 { font-size:clamp(36px,3.8vw,57px); margin:28px 0 6px }
 .intro p { font-size:20px; color:var(--ink) }
@@ -144,7 +142,7 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 .hero { position:relative; border-radius:17px; overflow:hidden; padding:34px; display:flex; background:var(--lime) }
 .hero>div { width:66% }
 .hero p { margin:12px 0 24px; color:inherit }
-.hero img { position:absolute; width:34%; height:100%; right:0; top:0; object-fit:cover }
+.hero img { position:absolute; width:34%; height:100%; right:0; top:0; object-fit:contain; background:var(--tint) }
 .section-title { font-size:26px }
 /* Telefonā saturs aizņem visu platumu un galvenā izvēlne ir apakšā. */
 @media(max-width:800px) {
@@ -243,7 +241,7 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 .invitation>div { padding:18px }
 .invitation h2 { margin:6px 0 }
 .invitation p { color:inherit }
-.invitation img { width:100%; height:100%; object-fit:cover }
+.invitation img { width:100%; height:100%; object-fit:contain; background:var(--tint) }
 .summary { padding-block:0!important; font-size:15px }
 .summary>div { min-height:49px; padding-block:8px }
 .summary>div+div { border-top:1px solid var(--line) }

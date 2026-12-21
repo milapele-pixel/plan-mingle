@@ -2,23 +2,36 @@
 {% macro day_picker(label) %}
 <label class="ev-day">{{ label }}
   <select data-day>
-    {% for day in event.days %}<option value="{{ day }}">{{ date_label(day) }} · {{ day[:4] }}</option>{% endfor %}
+    {# Īsais datums ietilpst arī šaurā tālruņa izvēlnē. #}
+    {% for day in event.days %}
+      <option value="{{ day }}">{{ date_label(day).split(',')[0] }}, {{ day[8:10] }}.{{ day[5:7] }}.{{ day[:4] }}</option>
+    {% endfor %}
   </select>
 </label>
 {% endmacro %}
 
-{# Siltumkartē gan tonis, gan skaits rāda pieejamību katrā stundā. #}
+{# Leģendā un lauciņos izmantojam vienu pieejamības krāsu skalu. #}
+{% macro shade(count) -%}
+  ev-shade-{{ (4 * count / event.participant_count)|round(0,'ceil')|int }}
+{%- endmacro %}
 {% macro heatmap() %}
-  {{ day_picker('Diena siltumkartē') }}
+  {{ day_picker('Diena') }}
+  <div class="ev-key">
+    <span>Pieejamas</span>
+    {% for count in range(event.participant_count + 1) %}
+      <span class="ev-key-value"><i class="{{ shade(count) }}"></i>{{ count }}</span>
+    {% endfor %}
+  </div>
   {% for day in event.days %}
   <fieldset data-date="{{ day }}">
-    <legend>{{ day }}</legend>
-    <div class="ev-hours">
+    <legend class="ev-sr">{{ date_label(day) }}</legend>
+    <div class="ev-heat-grid">
       {% for hour in range(8,23) %}
       {% set slot = day ~ 'T%02d:00'|format(hour) %}
       {% set count = event.heatmap.get(slot, 0) %}
-      <div class="ev-heat ev-shade-{{ (4 * count / event.participant_count)|round(0,'ceil')|int }}">
-        {{ '%02d–%02d'|format(hour,hour+1) }} <strong>{{ count }}</strong>
+      <div class="ev-heat {{ shade(count) }}">
+        <strong>{{ '%02d–%02d'|format(hour,hour+1) }}</strong>
+        <span>{{ icon('person') }}<span class="ev-sr">Pieejamas </span>{{ count }}<span class="ev-sr"> no {{ event.participant_count }}</span></span>
       </div>
       {% endfor %}
     </div>

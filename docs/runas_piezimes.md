@@ -6,7 +6,7 @@ Atver `prezentacija.html` pārlūkā. Slaidiem izmanto bultiņas pa labi un pa k
 
 “Ja draudzenes grib satikties sestdien, ar jautājumu par brīvu dienu vien nepietiek. Man jāzina, vai mēs visas varam tikties vienā laikā un cik ilgi. Tāpēc izvēlējos veidot PlanMingle.”
 
-Titullapā izmantots lietotnes fotoattēls no `static/photos/friends.jpg`.
+Titullapā redzama lietotnes kalendāra ikona no `static/plans.svg`.
 
 ## 2. Sestdienas plāns
 

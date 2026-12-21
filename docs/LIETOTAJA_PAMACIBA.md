@@ -7,10 +7,10 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 ## Pieslēgšanās un izrakstīšanās
 
 1. Datorā vai telefonā atver lietotnes HTTPS saiti no darba lapas T3 rindas V1.
-2. Izvēlies sava demonstrācijas profila attēlu. Ja segvārds nav pareizs, spied **Mainīt profilu**.
+2. Izvēlies sava demonstrācijas profila ikonu. Ja segvārds nav pareizs, spied **Mainīt profilu**.
 3. Ievadi privāti saņemto sešciparu PIN ar ekrāna pogām vai tastatūru. Pēc sestā cipara lietotne automātiski pārbauda PIN. Neievadi to sarunā ar Claude.
 4. Sākumlapā pārbaudi savu segvārdu. Telefonā izvēlne atrodas ekrāna apakšā, datorā kreisajā pusē.
-5. Lai beigtu darbu vai mainītu profilu, telefonā atver **Profils** vai datorā nospied savu attēlu. Izvēlies **Izrakstīties**.
+5. Lai beigtu darbu vai mainītu profilu, telefonā atver **Profils** vai datorā nospied sava profila ikonu. Izvēlies **Izrakstīties**.
 
 ## Ideju saraksts
 
@@ -43,7 +43,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 
 ## Rezultāti un kalendārs
 
-1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. **Pieejamības siltumkarte** rāda brīvo cilvēku skaitu katrā stundā atsevišķi. Lai redzētu jaunākās atbildes, pārlādē lapu pēc savu izmaiņu saglabāšanas.
+1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. **Pieejamības siltumkartē** izvēlies dienu. Jo tumšāks ir stundas lauciņš, jo vairāk dalībnieču tiek. Mazais skaitlis zem laika rāda precīzu skaitu. Lai redzētu jaunākās atbildes, pārlādē lapu.
 2. Kad visas ir nobalsojušas par katru ideju, atver **Rezultāti**. Trīs “Gribu” no četrām dalībniecēm dod 75 % atbalstu. Idejas ar vienādu balsu skaitu dala vietu savā kategorijā. Lai izvērstu visu sarakstu, spied **Visas**.
 3. Ja organizē pasākumu, atzīmē piemērotāko laiku. Ja neviens ieteikums neder, atver **Izvēlēties citu laiku**. Telefonā spied **Skatīt balsojumu**.
 4. Izvēlies vienu ideju katrā vajadzīgajā kategorijā. Datorā izvēles ir blakus laikiem. Telefonā spied **Pārskatīt izvēli**. Pārbaudi izmaksas, brīdinājumus par nezināmām cenām un budžeta pārsniegumu.

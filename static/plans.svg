@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <rect width="640" height="480" fill="#e5eeff"/>
+  <circle cx="320" cy="240" r="189" fill="#d1dfff"/>
+  <!-- Kalendāra lapa un spirāles. -->
+  <g transform="rotate(-8 320 240)">
+    <rect x="177" y="126" width="296" height="263" rx="35" fill="#98adf8"/>
+    <rect x="170" y="112" width="296" height="263" rx="35" fill="white"/>
+    <path d="M170 188v-41q0-35 35-35h226q35 0 35 35v41Z" fill="#2349ed"/>
+    <g fill="#132f92">
+      <circle cx="239" cy="144" r="15"/><circle cx="396" cy="144" r="15"/>
+    </g>
+    <path d="M239 144V94M396 144V94" stroke="#151f35" stroke-width="16" stroke-linecap="round"/>
+    <!-- Dienu režģis ar vienu atzīmētu tikšanos. -->
+    <g id="week" fill="#d8e3ff">
+      <rect x="202" y="214" width="32" height="26" rx="8"/>
+      <rect x="252" y="214" width="32" height="26" rx="8"/>
+      <rect x="302" y="214" width="32" height="26" rx="8"/>
+      <rect x="352" y="214" width="32" height="26" rx="8"/>
+      <rect x="402" y="214" width="32" height="26" rx="8"/>
+    </g>
+    <use href="#week" y="46"/><use href="#week" y="92"/>
+    <path d="M267 293c-10-10-25-18-20-30 4-10 15-9 20-2 5-7 16-8 20 2 5 12-10 20-20 30Z" fill="#f35189"/>
+  </g>
+  <!-- Apstiprinājuma atzīme. -->
+  <circle cx="438" cy="332" r="67" fill="#151f35"/>
+  <circle cx="438" cy="326" r="67" fill="#dafa65" stroke="#151f35" stroke-width="6"/>
+  <path d="m407 327 21 21 41-44" fill="none" stroke="#151f35" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+  <path id="spark" fill="#2349ed" d="M122 176q5 32 32 36-27 4-32 36-5-32-32-36 27-4 32-36Z"/>
+  <use href="#spark" transform="translate(439 64) scale(.64)"/>
+  <circle cx="139" cy="323" r="9" fill="#ff9e38"/>
+  <circle cx="484" cy="73" r="11" fill="#f35189"/>
+</svg>

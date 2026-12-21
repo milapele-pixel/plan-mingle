@@ -4,7 +4,7 @@
 <div class="welcome">
   {# Datorā ievada attēls atrodas pa kreisi no profiliem. #}
   <section class="intro">
-    <img src="/static/photos/friends.jpg" alt="">
+    <img src="/static/plans.svg" alt="">
     <div>{{ brand() }}<h1>Kad tiekamies?</h1><p>Kopīgi plāni sākas ar vienu ideju.</p></div>
   </section>
   <form method="post" action="/login" id="login">
@@ -14,8 +14,8 @@
     <section id="choose">
       {{ brand() }}
       <h2>Izvēlies profilu</h2>
-      <p class="desktop">Izvēlies savu attēlu, lai turpinātu.</p>
-      <p class="mobile">Pieskaries savam attēlam.</p>
+      <p class="desktop">Izvēlies sava profila ikonu, lai turpinātu.</p>
+      <p class="mobile">Pieskaries sava profila ikonai.</p>
       <div class="profiles">
         {% for person in users %}
         <label><input type="radio" name="user_id" value="{{ person.id }}" required {% if form.get('user_id')|string == person.id|string %}checked{% endif %}>

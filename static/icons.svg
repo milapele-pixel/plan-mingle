@@ -15,7 +15,6 @@
 <symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 6v6h6m3-5v5l4 2"/></symbol>
 <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
 <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-<symbol id="more" viewBox="0 0 24 24"><path d="M4 12h.1m7.9 0h.1m7.9 0h.1" stroke-width="4"/></symbol>
 <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
 <symbol id="activity" viewBox="0 0 24 24"><path d="M12 2l5 8H7ZM3 14h7v7H3Z"/><circle cx="18" cy="17.5" r="3.5"/></symbol>
 <symbol id="food" viewBox="0 0 24 24"><path d="M3 3v6q0 3 4 3t4-3V3M7 3v19M20 22V2q-5 3-5 12h5"/></symbol>

@@ -28,7 +28,7 @@
        data-fallback="{{ fallback(item) }}" loading="lazy" alt="" referrerpolicy="no-referrer">
 {% endmacro %}
 {% macro portrait(p) -%}
-  <img src="/static/photos/{{ p.id }}.jpg" class="ev-avatar" alt="{{ p.nickname }}">
+  <img src="/static/avatars/{{ p.id }}.svg" class="ev-avatar" alt="{{ p.nickname }}">
 {%- endmacro %}
 {% macro faces(people) %}
   <span class="ev-faces">{% for p in people %}{{ portrait(p) }}{% endfor %}</span>
@@ -57,7 +57,7 @@
           <h2>{{ date_label(event.start_at) }}</h2>
           <span>{{ interval(event.start_at) }} · {{ event.city }}</span>
         </div>
-        <img class="ev-mobile" src="/static/photos/friends.jpg" alt="">
+        <img class="ev-mobile" src="/static/plans.svg" alt="">
       </div>
       <h2>Pasākuma plāns</h2>
       {% for key, name in categories %}
@@ -78,7 +78,7 @@
       {% if event.description %}<p>{{ event.description }}</p>{% endif %}
     </section>
     <section class="ev-guests">
-      <img class="ev-cover" src="/static/photos/friends.jpg" alt="">
+      <img class="ev-cover" src="/static/plans.svg" alt="">
       <h2>Dalībnieces</h2>
       <div class="ev-final-people">
         {% for p in event.participants %}
@@ -130,9 +130,9 @@
           {% endfor %}
         </details>
         {% if event.is_organizer %}
-        <details class="ev-box" data-days {% if not event.complete %}open{% endif %}>
+        <details class="ev-box ev-map" data-days {% if not event.complete %}open{% endif %}>
           <summary>Pieejamības siltumkarte</summary>
-          <p>Skaitlis rāda, cik dalībnieču ir brīvas attiecīgajā stundā.</p>
+          <p>Jo tumšāks tonis, jo vairāk dalībnieču tiek šajā stundā.</p>
           {{ heatmap() }}
         </details>
         {% endif %}
