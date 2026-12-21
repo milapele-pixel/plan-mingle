@@ -8,6 +8,7 @@ import psycopg
 from argon2 import PasswordHasher
 from dotenv import load_dotenv
 
+# Visi profili un piedāvājumi ir izdomāti.
 PROFILES = [("Līva", "🌸"), ("Elza", "🌿"), ("Marta", "🌻"), ("Anna", "🦋")]
 IDEAS = [
     ("Keramikas darbnīca", "activity", 28), ("Rīta dārzs", "food", 12),
@@ -23,6 +24,7 @@ IDEAS = [
 ]
 
 
+# Abiem piemēriem kopējam Rīgas idejas, bet atšķiras atbilžu skaits.
 def demo_event(db, title, day, complete):
     duration = 2 if complete else 3
     eid = db.execute("""
@@ -35,6 +37,7 @@ def demo_event(db, title, day, complete):
         SELECT %s,id,user_id,title,city,category,url,image_url,price
         FROM ideas WHERE city='Rīga' ORDER BY id RETURNING id
     """, (eid,)).fetchall()
+    # Nepabeigtajā piemērā ceturtā dalībniece vēl nav atbildējusi.
     for uid in range(1, 5 if complete else 4):
         db.execute("UPDATE event_participants SET submitted_at=now() WHERE event_id=%s AND user_id=%s",
                    (eid, uid))
@@ -46,6 +49,7 @@ def demo_event(db, title, day, complete):
                        (eid, uid, idea_id, uid <= 4 - index % 4))
 
 
+# Sākuma datus ievietojam vienā transakcijā tukšā datubāzē.
 def main():
     load_dotenv()
     hasher = PasswordHasher()
@@ -61,6 +65,7 @@ def main():
             db.execute("INSERT INTO users (id,nickname,avatar,pin_hash) VALUES (%s,%s,%s,%s)",
                        (uid, name, avatar, hasher.hash(pin)))
         db.execute("SELECT setval(pg_get_serial_sequence('users','id'), 4)")
+        # Sadalām idejas starp profiliem un pilsētām.
         for index, (title, category, price) in enumerate(IDEAS):
             city = "Rīga" if index < 10 else ["Jūrmala", "Jelgava", "Cēsis", "Liepāja", "Rīga"][index // 2 - 5]
             db.execute("INSERT INTO ideas(user_id,title,city,category,price) VALUES (%s,%s,%s,%s,%s)",
