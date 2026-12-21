@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></symbol>
+<symbol id="idea" viewBox="0 0 24 24"><path d="M10 17C10 14 5 14 5 9A7 7 0 1 1 19 9C19 14 14 14 14 17ZM10 21h4"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/></symbol>
+<symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M3 21c0-9 18-9 18 0"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C10 19 2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8C22 14 14 19 12 21Z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>

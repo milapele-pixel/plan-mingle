@@ -1,0 +1,76 @@
+{# Datumu izvēlne pārslēdz dienas, saglabājot atzīmētās stundas. #}
+{% macro day_picker(label) %}
+<label class="day-picker">{{ label }}
+  <select data-day>
+    {% for day in event.days %}<option value="{{ day }}">{{ day }}</option>{% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+<details class="panel" id="availability" {% if not event.submitted %}open{% endif %}>
+  <summary>{{ 'Mana pieejamība · labot' if event.submitted else 'Kad tu tiec?' }}</summary>
+  <form method="post" action="{{ path }}/availability" class="stack" data-days>
+    {{ token() }}
+    <p>Atzīmē brīvās stundas ar pieskārienu vai velkot. Nospied vēlreiz, lai atceltu. Izmanto Rīgas laiku.</p>
+    {{ day_picker('Diena') }}
+    {# Katras stundas vērtībā iekļaujam arī datumu. #}
+    {% for day in event.days %}
+    <fieldset data-date="{{ day }}">
+      <legend>{{ day }}</legend>
+      <div class="hours" data-grid>
+        {% for hour in range(8,23) %}
+        {% set slot = day ~ 'T%02d:00'|format(hour) %}
+        <label class="slot">
+          <input type="checkbox" name="slots" value="{{ slot }}" {% if slot in event.slots %}checked{% endif %}>
+          <span>{{ '%02d–%02d'|format(hour,hour+1) }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    {# Arī tukša izvēle ir iesniegta atbilde. #}
+    <p>Ja netiec nevienā dienā, saglabā tukšu izvēli.</p>
+    <div class="row"><button>Saglabāt pieejamību</button>
+      <span data-count aria-live="polite"></span></div>
+  </form>
+</details>
+
+{# Organizatore redz secīgo stundu sakritības un atsevišķu stundu siltumkarti. #}
+{% if event.is_organizer %}
+<section class="panel stack">
+  <h2>Labākie laiki · {{ event.duration }} h</h2>
+  {% set waiting = event.participants|rejectattr('submitted')|map(attribute='nickname')|list %}
+  {% if waiting %}<p>Vēl neatbildēja — {{ waiting|join(', ') }}</p>{% endif %}
+  <div class="times">
+    {% for option in event.best_times %}
+    <div class="between result">
+      <div>{{ interval(option.start_at, event.duration) }}
+        {% if option.missing %}<p>Netiek — {{ option.missing|join(', ') }}</p>{% endif %}
+      </div>
+      <span class="tag">{{ option.count }}/{{ event.participant_count }} tiek</span>
+    </div>
+    {% else %}
+    <p>{{ 'Vēl nav atbilžu.' if waiting|length == event.participant_count else 'Nav pietiekami gara brīva intervāla.' }}</p>
+    {% endfor %}
+  </div>
+  <details data-days>
+    <summary>Pieejamības siltumkarte</summary>
+    <p>Skaitlis rāda, cik dalībnieču ir brīvas attiecīgajā stundā.</p>
+    {{ day_picker('Diena siltumkartē') }}
+    {% for day in event.days %}
+    <fieldset data-date="{{ day }}">
+      <legend>{{ day }}</legend>
+      <div class="hours">
+        {% for hour in range(8,23) %}
+        {% set slot = day ~ 'T%02d:00'|format(hour) %}
+        {% set count = event.heatmap.get(slot, 0) %}
+        <div class="heat shade-{{ (4 * count / event.participant_count)|round(0,'ceil')|int }}">
+          {{ '%02d–%02d'|format(hour,hour+1) }} <strong>{{ count }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+  </details>
+</section>
+{% endif %}

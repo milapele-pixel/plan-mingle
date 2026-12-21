@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.title }}{% endblock %}
+
+{# Vienas dienas intervāla sākums un beigas Rīgas laikā. #}
+{% macro interval(start, duration) %}
+  {{ start[:10] }} · {{ start[11:16] }}–{{ '%02d'|format(start[11:13]|int + duration) }}:00
+{% endmacro %}
+
+{% block content %}
+{% set path = '/events/' ~ event.id %}
+{% set closed = event.status == 'confirmed' %}
+{% set categories = [('activity','Aktivitātes'), ('food','Ēdināšana')] %}
+{# Pasākuma saiti drīkst kopēt. Piekļuvi pārbauda serveris. #}
+<div class="between">
+  <a href="/events">← Mani pasākumi</a>
+  <button type="button" class="soft" data-copy="{{ path }}">Kopēt saiti</button>
+</div>
+<section class="stack">
+  <div class="row"><h1>{{ event.title }}</h1>
+    {% if closed %}<span class="tag success">Apstiprināts</span>
+    {% elif event.complete %}<span class="tag">Visas nobalsojušas</span>
+    {% else %}<span class="tag coral">Plānojam</span>{% endif %}
+  </div>
+  <div class="row">
+    {{ icon('calendar') }} {{ event.start_date }} – {{ event.end_date }} · {{ event.duration }} h · {{ event.city }}
+    {% if event.budget is not none %} · Budžets {{ money(event.budget) }} personai{% endif %}
+  </div>
+  {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+</section>
+
+{# Apstiprinātam pasākumam rāda saglabātos variantus un kopējās izmaksas. #}
+{% if closed %}
+<section class="panel stack">
+  <h2>Gala plāns</h2>
+  <strong>{{ interval(event.start_at, event.duration) }} (Rīgas laiks)</strong>
+  {% for idea in event.ideas if idea.id in [event.activity_id, event.food_id] %}
+  <div class="between">
+    {% if idea.url %}<a href="{{ idea.url }}" target="_blank" rel="noopener noreferrer">{{ idea.title }} ↗</a>
+    {% else %}{{ idea.title }}{% endif %}
+    <strong>{{ money(idea.price) }}</strong>
+  </div>
+  {% endfor %}
+  <p>{{ 'Zināmā summa' if event.unknown_price else 'Kopā' }} personai — {{ money(event.total) }}</p>
+  {% if event.unknown_price %}<p>Daļa cenu nav zināma.</p>{% endif %}
+  {% if event.budget is not none and event.total > event.budget %}
+  <p class="error">Budžets pārsniegts par {{ money(event.total - event.budget) }} personai.</p>
+  {% endif %}
+  {% if calendar_url %}<div><a class="button" href="{{ calendar_url }}" target="_blank" rel="noopener noreferrer">{{ icon('calendar') }} Pievienot Google Calendar ↗</a></div>{% endif %}
+</section>
+{% endif %}
+
+{# Progresā rāda tikai atbilžu skaitu, neizpaužot atsevišķas balsis. #}
+<details class="panel" {% if not closed %}open{% endif %}>
+  <summary>Dalībnieces ({{ event.participant_count }})</summary>
+  {% for person in event.participants %}
+  <div class="between person">
+    <strong class="row"><span class="avatar">{{ person.avatar }}</span>{{ person.nickname }}
+      {% if person.id == event.created_by %}<small>Organizatore</small>{% endif %}
+    </strong>
+    <div>{{ 'Pieejamība iesniegta' if person.submitted else 'Gaida pieejamību' }} · Balsis {{ person.voted_count }}/{{ event.idea_count }}</div>
+  </div>
+  {% endfor %}
+</details>
+
+{# Uzaicinātā vispirms iesniedz savas stundas, tad redz balsojumu. #}
+{% if not closed %}
+  {% include 'availability.html' %}
+  {% if event.submitted %}
+    {% include 'vote.html' %}
+  {% endif %}
+{% endif %}
+
+{# Katras kategorijas vietas jau ir aprēķinātas serverī. #}
+{% if event.complete %}
+<section class="stack" id="results">
+  <h2>Balsojuma rezultāti</h2>
+  {% for key, name in categories if event.category in [key,'both'] %}
+  <article class="panel stack">
+    <h3>{{ name }}</h3>
+    {% for idea in event.results if idea.category == key %}
+    <div class="between result">
+      <div>
+        <strong>{{ idea.rank }}. {{ idea.title }}</strong>
+        <p>{{ idea.author }} · {{ money(idea.price) }}</p>
+      </div>
+      <span class="tag">{{ idea.likes }}/{{ event.participant_count }} gribu · {{ idea.percent|string|replace('.', ',') }} %</span>
+    </div>
+    {% endfor %}
+  </article>
+  {% endfor %}
+</section>
+{% if event.is_organizer and not closed %}
+  {% include 'confirm.html' %}
+{% elif not closed %}<p>Gaidām, kad organizatore apstiprinās gala plānu.</p>{% endif %}
+{% endif %}
+{% endblock %}

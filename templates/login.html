@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Pieslēgties{% endblock %}
+{% block content %}
+<div class="welcome">
+  {# Ievads jaunai lietotājai. #}
+  <section class="intro">
+    <h1>Atrodam laiku<br><em>būt kopā!</em></h1>
+    <p>Apkopo idejas, atrodi kopīgu laiku un nobalso par nākamo tikšanos.</p>
+    <img src="/static/food.svg" alt="">
+  </section>
+  {# Nosūtām izvēlētā profila numuru un PIN. #}
+  <form method="post" action="/login" class="stack">
+    {{ token() }}
+    <input type="hidden" name="next_event" value="{{ next_event|default('') }}">
+    <h2>Kas tu esi?</h2>
+    {# Vienlaikus var izvēlēties tikai vienu profilu. #}
+    <fieldset>
+      <legend>Izvēlies savu profilu</legend>
+      <div class="people">
+        {% for person in users %}
+        <label class="choice"><input type="radio" name="user_id" value="{{ person.id }}" required {% if form.get('user_id')|string == person.id|string %}checked{% endif %}>
+          <span class="avatar">{{ person.avatar }}</span>{{ person.nickname }}
+        </label>
+        {% else %}<p>Pašlaik nav pieejamu profilu.</p>{% endfor %}
+      </div>
+    </fieldset>
+    <label>Personīgais PIN
+      <input type="password" name="pin" inputmode="numeric" autocomplete="current-password" required>
+    </label>
+    <button>Pieslēgties {{ icon('arrow') }}</button>
+  </form>
+</div>
+{% endblock %}

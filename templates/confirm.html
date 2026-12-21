@@ -1,0 +1,37 @@
+{# Organizatore var izvēlēties arī citu laiku atļautajās robežās. #}
+<form class="panel stack" method="post" action="{{ path }}/confirm" id="confirm" data-budget="{{ event.budget if event.budget is not none else '' }}">
+  {{ token() }}
+  <h2>Apstiprināt gala plānu</h2>
+  <label>Laiks (Rīga)
+    <select name="start_at" required>
+      <option value="">Izvēlies laiku</option>
+      {% for day in event.days %}
+      <optgroup label="{{ day }}">
+        {% for hour in range(8,24-event.duration) %}
+        {% set slot = day ~ 'T%02d:00'|format(hour) %}
+        <option value="{{ slot }}" {% if form.get('start_at') == slot %}selected{% endif %}>
+          {{ interval(slot, event.duration) }}{% if slot in event.best_times|map(attribute='start_at') %} ★{% endif %}
+        </option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <small>★ apzīmē laikus, kad tiek visvairāk dalībnieču.</small>
+  {# Viena izvēle katrā pasākuma kategorijā. #}
+  {% for key, name in categories if event.category in [key,'both'] %}
+  <label>{{ name }}
+    <select name="{{ key }}_id" data-pick required>
+      <option value="">Izvēlies ideju</option>
+      {% for idea in event.results if idea.category == key %}
+      <option value="{{ idea.id }}" data-price="{{ idea.price if idea.price is not none else '' }}" {% if form.get(key ~ '_id')|string == idea.id|string %}selected{% endif %}>
+        {{ idea.title }} · {{ idea.author }} · {{ money(idea.price) }}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <output aria-live="polite"></output>
+  <p>Pēc apstiprināšanas visas dalībnieces redzēs gala plānu. Mainīt laiku un balsis vairs nevarēs.</p>
+  <button>Apstiprināt pasākumu</button>
+</form>

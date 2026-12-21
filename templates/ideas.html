@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Manas idejas{% endblock %}
+{% block content %}
+<div class="between">
+  <h1>Manas idejas</h1>
+  <a class="button" href="/ideas?new=1#idea-form">{{ icon('plus') }} Pievienot ideju</a>
+</div>
+{# Atrodam labojamo ideju un saglabājam ievadi pēc kļūdas. #}
+{% set original = ideas|selectattr('id','equalto',edit_id)|first|default({}) %}
+{% set data = form or original %}
+{% if edit_id or request.query_params.get('new') or error %}
+<section class="panel stack" id="idea-form">
+  <h2>{{ 'Labot ideju' if edit_id or data.get('idea_id') else 'Jauna ideja' }}</h2>
+  {# Pievienošanai un labošanai izmantojam to pašu formu. #}
+  <form method="post" action="/ideas/save" class="fields">
+    {{ token() }}
+    <input type="hidden" name="idea_id" value="{{ data.get('idea_id') or edit_id or '' }}">
+    <label class="full">Nosaukums *<input name="title" value="{{ data.get('title') or '' }}" required maxlength="120"></label>
+    <label>Pilsēta *<input name="city" value="{{ data.get('city') or '' }}" required maxlength="80"></label>
+    <label>Kategorija *
+      <select name="category" required>
+        <option value="activity">Aktivitāte</option>
+        <option value="food" {% if data.get('category') == 'food' %}selected{% endif %}>Ēdināšana</option>
+      </select>
+    </label>
+    <label>Cena personai (€)<input type="number" step="0.01" min="0" name="price" value="{{ data.get('price') if data.get('price') is not none else '' }}" placeholder="Atstāj tukšu, ja nezini"></label>
+    <label>Saite<input type="url" name="url" placeholder="https://" value="{{ data.get('url') or '' }}" maxlength="2048"></label>
+    <label class="full">Attēla saite<input type="url" name="image_url" placeholder="https://" value="{{ data.get('image_url') or '' }}" maxlength="2048"></label>
+    <label class="full">Piezīme<textarea name="note" maxlength="1000">{{ data.get('note') or '' }}</textarea></label>
+    <div class="row full"><button>Saglabāt ideju</button><a href="/ideas">Atcelt</a></div>
+  </form>
+</section>
+{% endif %}
+{# Idejas var meklēt un atlasīt pēc kategorijas. #}
+<form method="get" action="/ideas" role="search" class="search">
+  <input type="search" name="q" value="{{ q or '' }}" aria-label="Meklēt ideju" placeholder="Meklēt ideju">
+  <select name="category" aria-label="Kategorija">
+    <option value="">Visas kategorijas</option>
+    <option value="activity" {% if category == 'activity' %}selected{% endif %}>Aktivitātes</option>
+    <option value="food" {% if category == 'food' %}selected{% endif %}>Ēdināšana</option>
+  </select>
+  <button class="soft">Meklēt</button>{% if q or category %}<a href="/ideas">Notīrīt</a>{% endif %}
+</form>
+{# Atsevišķa kartīte katrai idejai. #}
+<div class="cards">
+  {% for idea in ideas %}
+  <article class="panel stack card">
+    {{ picture(idea) }}
+    <div class="between"><span class="tag">{{ 'Aktivitāte' if idea.category == 'activity' else 'Ēdināšana' }}</span>
+      <strong>{{ money(idea.price) }}</strong></div>
+    <h2>{{ idea.title }}</h2>
+    <p>{{ idea.city }} {% if idea.url %}· <a href="{{ idea.url }}" target="_blank" rel="noopener noreferrer">Atvērt saiti ↗</a>{% endif %}</p>
+    {% if idea.note %}<p>{{ idea.note }}</p>{% endif %}
+    <div class="between">
+      <a href="/ideas?edit_id={{ idea.id }}#idea-form">Labot</a>
+      {# Dzēšana attiecas tikai uz personīgo sarakstu. #}
+      <form method="post" action="/ideas/{{ idea.id }}/delete" data-delete>
+        {{ token() }}<button class="danger">Dzēst</button>
+      </form>
+    </div>
+  </article>
+  {% else %}<p>{{ 'Nekas nav atrasts.' if q or category else 'Pievieno savu pirmo ideju, lai to varētu iekļaut pasākumā.' }}</p>{% endfor %}
+</div>
+{% endblock %}

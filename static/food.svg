@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+<defs>
+<g id="glass" stroke="#382254" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 5H116L70 104Q58 123 46 104Z" fill="#fffdf8"/>
+<path d="M15 35Q40 21 59 34T101 35L70 104Q58 123 46 104Z" fill="#ff806b"/>
+<path d="M58 114v70m-35 5q35-13 70 0Z" fill="white"/>
+<circle cx="45" cy="50" r="6" fill="white" stroke="none"/><circle cx="59" cy="68" r="4" fill="white" stroke="none"/>
+<path d="M83 47 122-23h22" fill="none"/>
+</g>
+<path id="star" d="M0-24Q1-2 19 0Q1 2 0 24Q-1 2-19 0Q-1-2 0-24" fill="#6743ca"/>
+</defs>
+<path fill="#daceff" d="M0 245Q66 213 89 139T199 86T316 126T438 206L480 209V300H0Z"/>
+<ellipse cx="227" cy="269" rx="162" ry="12" fill="#bba5f9"/>
+<use href="#glass" transform="translate(117 55) rotate(15 58 5)"/>
+<use href="#glass" transform="translate(363 64) scale(-1 1) rotate(15 58 5)"/>
+<circle cx="119" cy="42" r="30" fill="#ffd473" stroke="#382254" stroke-width="4"/>
+<path d="M99 42h40m-20-20v40m-14-34 28 28m0-28-28 28" stroke="white" stroke-width="3"/>
+<path d="M222 36 212 17m27 17V8m16 30 14-17M70 168q-20-5-14-18t-11-18m367 53q14-3 13-16t21-12" fill="none" stroke="#f3634e" stroke-width="6" stroke-linecap="round"/>
+<use href="#star" x="235" y="188"/><use href="#star" x="412" y="93"/><use href="#star" x="68" y="76"/>
+<circle cx="204" cy="223" r="7" fill="#ffe582"/><circle cx="372" cy="139" r="10" fill="#ffe582"/>
+</svg>

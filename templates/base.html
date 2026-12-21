@@ -1,0 +1,38 @@
+{# Kopīgās formas aizsardzības, ikonu, cenu un attēlu sagataves. #}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
+{% macro money(value) %}{{ ('%.2f'|format(value)|replace('.', ',')) ~ ' €' if value is not none and value is defined else 'Cena nav zināma' }}{% endmacro %}
+{% macro picture(idea) %}
+<img class="picture" alt="" src="{{ idea.image_url or '/static/' ~ idea.category ~ '.svg' }}" data-kind="{{ idea.category }}" loading="lazy" referrerpolicy="no-referrer">
+{% endmacro %}
+<!doctype html>
+<html lang="lv">
+{# Visās lapās lietojam vienus un tos pašus lokālos stilus un skriptus. #}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sākums{% endblock %} · PlanMingle</title>
+  <link rel="icon" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/main.js"></script>
+</head>
+<body>
+  {# Pēc pieslēgšanās pievienojam izvēlni un profilu. #}
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="">PlanMingle</a>
+    {% if user %}
+    <nav aria-label="Galvenā izvēlne">
+      {% for path, glyph, label in [('/', 'home','Sākums'),('/ideas','idea','Manas idejas'),('/events','calendar','Pasākumi'),('/profile','person','Profils')] %}
+      <a href="{{ path }}" {% if request.url.path == path or (path == '/events' and request.url.path.startswith('/events/')) %}aria-current="page"{% endif %}>{{ icon(glyph) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <a class="account" href="/profile"><span class="avatar">{{ user.avatar }}</span>{{ user.nickname }}</a>
+    {% else %}<span class="tag">Demonstrācijas grupa</span>{% endif %}
+  </div></header>
+  {# Kļūda un konkrētās lapas saturs. #}
+  <main class="wrap {% if not user %}guest{% endif %}">
+    {% if error %}<p role="alert" class="error" tabindex="-1">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

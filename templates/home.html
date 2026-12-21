@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Mani pasākumi{% endblock %}
+{% block content %}
+{# Sākumā parādām sveicienu un abas galvenās darbības. #}
+{% if request.url.path == '/' %}
+<section class="hero">
+  <div>
+    <h1>Sveika, {{ user.nickname }}!</h1>
+    <p>Ko darīsim kopā?</p>
+    <div class="row"><a class="button" href="/events/new">{{ icon('plus') }} Plānot pasākumu</a>
+      <a class="button light" href="/ideas">{{ icon('idea') }} Manas idejas</a></div>
+  </div>
+  <img src="/static/food.svg" alt="">
+</section>
+{% endif %}
+<div class="between">
+  <h1 class="section-title">Mani pasākumi</h1>
+  {% if request.url.path != '/' %}<a class="button" href="/events/new">{{ icon('plus') }} Plānot pasākumu</a>{% endif %}
+</div>
+{# Meklēšanas teksts paliek lapas adresē. #}
+<form class="search" method="get" action="/events" role="search">
+  <input type="search" name="q" value="{{ q or '' }}" aria-label="Meklēt pasākumu" placeholder="Meklēt pasākumu">
+  <button class="soft">Meklēt</button>{% if q %}<a href="/events">Notīrīt</a>{% endif %}
+</form>
+{# Katra kartīte ved uz konkrētu pasākumu. #}
+<div class="cards">
+  {% for item in events %}
+  <a class="panel stack card" href="/events/{{ item.id }}">
+    <div class="between">
+      {# Atzīme rāda, kam šobrīd jāatbild. #}
+      {% if item.status == 'confirmed' %}
+      <span class="tag success">{{ 'Vēsture' if item.past else 'Apstiprināts' }}</span>
+      {% elif not item.submitted or item.voted_count < item.idea_count %}
+      <span class="tag coral">Gaida tavu atbildi</span>
+      {% elif item.complete %}<span class="tag">Rezultāti gatavi</span>
+      {% else %}<span class="tag">Gaida pārējās</span>{% endif %}
+      {% if item.is_organizer %}<small>Tu organizē</small>{% endif %}
+    </div>
+    <h2>{{ item.title }}</h2>
+    <div>{{ item.city }} · {{ item.duration }} h · {{ item.participant_count }} dalībn.</div>
+    <div class="row">{{ icon('calendar') }}
+      {% if item.start_at %}{{ item.start_at|string|replace('T', ' ') }}
+      {% else %}{{ item.start_date }}{% if item.end_date != item.start_date %} – {{ item.end_date }}{% endif %}{% endif %}
+      {{ icon('arrow') }}
+    </div>
+  </a>
+  {% else %}<p>{{ 'Nekas nav atrasts.' if q else 'Te parādīsies tavi pasākumi un uzaicinājumi.' }}</p>{% endfor %}
+</div>
+{% endblock %}

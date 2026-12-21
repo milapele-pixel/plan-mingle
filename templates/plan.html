@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Plānot pasākumu{% endblock %}
+{% block content %}
+<h1>Plānot pasākumu</h1>
+<p>Pasākumā iekļausim visu dalībnieču idejas izvēlētajā pilsētā un kategorijā. Budžets ir informatīvs.</p>
+{# Pēc kļūdas formu aizpildām ar jau ievadītajām vērtībām. #}
+<form method="post" action="/events/new" class="panel fields">
+  {{ token() }}
+  <label class="full">Pasākuma nosaukums *<input name="title" value="{{ form.get('title') or '' }}" required maxlength="120"></label>
+  <label class="full">Apraksts<textarea name="description" maxlength="2000">{{ form.get('description') or '' }}</textarea></label>
+  {# Organizatore vienmēr piedalās. Pārējās dalībnieces var atzīmēt. #}
+  <fieldset class="full">
+    <legend>Dalībnieces</legend>
+    <div class="people">
+      {% set selected = form.getlist('participant_ids') if form.getlist is defined else form.get('participant_ids', []) %}
+      {% for person in users %}
+      <label class="choice">
+        <input type="checkbox" name="participant_ids" value="{{ person.id }}"
+          {% if person.id == user.id %}checked disabled{% elif person.id|string in selected|map('string')|list %}checked{% endif %}>
+        <span class="avatar">{{ person.avatar }}</span>{{ person.nickname }}{% if person.id == user.id %} (tu){% endif %}
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {# Pilsēta un kategorija nosaka ideju atlasi. #}
+  <label>Pilsēta *<input name="city" value="{{ form.get('city') or '' }}" required maxlength="80"></label>
+  <label>Pasākuma veids *
+    <select name="category" required>
+      {% for key, name in [('both','Aktivitāte un ēdināšana'),('activity','Aktivitāte'),('food','Ēdināšana')] %}
+      <option value="{{ key }}" {% if form.get('category') == key %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {# Pasākuma robežas, ilgums un neobligātais budžets. #}
+  <p class="full">Izvēlies līdz 31 dienai, ieskaitot sākuma un beigu datumu.</p>
+  <label>No *<input type="date" name="start_date" value="{{ form.get('start_date') or '' }}" required></label>
+  <label>Līdz *<input type="date" name="end_date" value="{{ form.get('end_date') or '' }}" required></label>
+  <label>Ilgums stundās *<input type="number" name="duration" min="1" max="15" value="{{ form.get('duration', 3) }}" required></label>
+  <label>Budžets personai (€)<input type="number" name="budget" min="0" step="0.01" value="{{ form.get('budget') or '' }}"></label>
+  <div class="full row"><button>Izveidot pasākumu</button><a href="/ideas">Manas idejas</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,159 @@
+/* Kopīgā krāsu palete un teksta pamati. */
+:root {
+  --ink:#2e2247; --muted:#685f77; --purple:#6241c8; --line:#e4deef;
+  --lilac:#efe9ff; --coral:#ff816e; --radius:22px;
+  color:var(--ink); background:#faf9fd;
+  font:16px/1.5 "Segoe UI",system-ui,sans-serif;
+}
+* { box-sizing:border-box; min-width:0 }
+body,h1,h2,h3,p,fieldset { margin:0 }
+body { overflow-wrap:anywhere }
+h1,h2,h3,.brand { line-height:1.15; letter-spacing:-.035em }
+h1 { font-size:clamp(2rem,4vw,2.65rem) }
+h2,.section-title { font-size:1.45rem }
+h3 { font-size:1.15rem }
+em { color:var(--purple); font-style:normal }
+p,small { color:var(--muted) }
+a { color:var(--purple); text-underline-offset:.2em; font-weight:650 }
+a:hover { color:#452591 }
+img { display:block; max-width:100% }
+.icon { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none }
+/* Lapas platums un atkārtoti lietojamas rindas. */
+.wrap { width:min(1090px,92%); margin:auto }
+.bar,.brand,nav,nav a,.account,.row,.between,.search,button,.button,.avatar,.choice {
+  display:flex; gap:12px; align-items:center;
+}
+.bar,.between { justify-content:space-between }
+.row,.between,.search { flex-wrap:wrap }
+/* Telefonā izvēlne paliek pie ekrāna apakšējās malas. */
+header { background:white; border-bottom:1px solid var(--line) }
+.bar { min-height:72px }
+.brand,.account,nav a,.button,.card { text-decoration:none; color:inherit }
+.brand { font-size:1.38rem; font-weight:800; gap:7px; flex:none }
+.brand img { width:41px }
+.account { gap:8px; font-size:.9rem }
+nav { position:fixed; bottom:0; left:0; right:0; z-index:5; justify-content:space-around; gap:0;
+  background:white; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom) }
+nav a { flex-direction:column; gap:4px; padding:10px 0; font-size:.74rem; color:var(--muted); flex:1 }
+nav a[aria-current],nav a:hover { color:var(--purple); background:#f6f2ff }
+/* Satura bloki un kartītes pielāgojas pieejamajam platumam. */
+main.wrap { padding:30px 0 120px }
+main.guest { padding-bottom:30px }
+main>*+* { margin-top:22px }
+.stack { display:flex; flex-direction:column; gap:16px }
+.panel,.welcome { padding:clamp(16px,3vw,30px); background:white; border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:0 6px 24px #32136606 }
+.narrow { max-width:600px }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:18px }
+.card { padding:18px; gap:12px; font-weight:400 }
+a.card:hover { border-color:var(--purple) }
+.card>:last-child { margin-top:auto }
+.card .icon:last-child { margin-left:auto }
+.card h2 { font-size:1.28rem }
+.picture { width:100%; aspect-ratio:1.75; object-fit:cover; background:var(--lilac); border-radius:14px }
+/* Statusu un kļūdu izcēlumi. */
+.tag { display:inline-block; font-size:.8rem; font-weight:700; color:#5530a5; padding:5px 11px; background:var(--lilac); border-radius:22px }
+.success { background:#daf6e9; color:#176344 }
+.coral,.error,.danger { background:#ffebe7; color:#9e3327 }
+.error { border-radius:14px; padding:14px; font-weight:600 }
+/* Pogas un ievades lauki ar skaidru tastatūras fokusu. */
+button,input,textarea,select,.button { padding:11px 15px; border-radius:13px; font:inherit; min-height:46px; max-width:100% }
+button,.button { display:inline-flex; justify-content:center; text-decoration:none; cursor:pointer; font-weight:650; border:0;
+  color:white; background:var(--purple); gap:8px }
+button:hover,.button:hover { background:#4928ab; color:white }
+button:disabled { opacity:.65; cursor:wait }
+.soft { color:var(--purple); background:var(--lilac) }
+.light { color:var(--ink); background:white }
+button.danger { background:#ffebe7; color:#9e3327 }
+button.danger:hover { background:#9e3327; color:white }
+.wide { width:100% }
+:focus-visible { outline:3px solid #4161de; outline-offset:3px }
+input,select,textarea { width:100%; color:var(--ink); font-weight:400; border:1px solid #c8bfd9; background:white }
+input[type=checkbox],input[type=radio] { width:18px; height:18px; min-height:0; accent-color:var(--purple); flex:none }
+textarea { min-height:90px; resize:vertical }
+label,legend { font-size:.96rem; font-weight:650 }
+label { display:grid; gap:7px }
+legend { margin-bottom:10px }
+fieldset,legend { border:0; padding:0 }
+.search input { flex:2 1 200px }
+.search select { flex:1 1 164px }
+.fields,.people { display:grid; gap:18px }
+.full { grid-column:1/-1 }
+/* Profilu izvēle pieslēgšanās un pasākuma formās. */
+.people { gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr)) }
+.choice { flex-direction:column; gap:6px; justify-content:center; position:relative; border:1px solid var(--line); border-radius:16px; padding:14px; cursor:pointer; text-align:center }
+.choice input { position:absolute; left:5px; top:5px; margin:0; opacity:0 }
+.choice:has(:checked),.choice:hover { background:#f6f3ff; border-color:var(--purple); box-shadow:inset 0 0 0 1px var(--purple) }
+.choice:has(:checked) input { opacity:1 }
+.choice:focus-within { outline:3px solid var(--purple); outline-offset:2px }
+.avatar { flex:none; background:#fff0d6; border-radius:50%; justify-content:center; width:45px; height:45px; font-size:1.55rem }
+.choice:nth-child(3n+2) .avatar { background:#eadfff }
+.choice:nth-child(3n+3) .avatar { background:#ffe3e0 }
+.account .avatar { width:36px; height:36px; font-size:1.18rem }
+/* Pieslēgšanās un sākuma lapas ievads. */
+.welcome,.hero { overflow:hidden; padding:0; border-radius:26px }
+.welcome { display:grid; width:min(100%,980px); margin-inline:auto }
+.welcome form,.intro,.hero { padding:clamp(22px,4vw,46px) }
+.intro,.hero { background:#ebe5fe; position:relative }
+.intro h1 { font-size:clamp(2rem,4.7vw,3.8rem) }
+.intro p,.hero p { margin-top:12px; max-width:340px; font-size:1.06rem; color:#4d3e6c }
+.intro img,.hero img { display:none }
+.hero .row { margin-top:22px }
+.hero .button { flex:auto }
+.guest .tag,header .tag { font-size:.72rem; text-align:center }
+/* Pasākuma dalībnieces un rezultātu rindas. */
+summary { cursor:pointer; font-size:1.12rem; font-weight:700 }
+details>summary~* { margin-top:14px }
+.person,.result { border-top:1px solid var(--line); padding:12px 0; gap:8px }
+.person .avatar { width:32px; height:32px; font-size:1rem }
+.times { max-height:260px; overflow:auto }
+.day-picker { max-width:300px }
+/* Vietējās izvēles rūtiņas atbalsta tastatūru arī bez JavaScript. */
+.hours { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+[data-grid] { touch-action:none; user-select:none }
+.slot { position:relative }
+.slot input { position:absolute; opacity:0 }
+.slot span,.heat { padding:13px 3px; border-radius:12px; text-align:center; border:1px solid var(--line); font-variant-numeric:tabular-nums }
+.slot span { cursor:pointer }
+.slot:hover span { border-color:var(--purple) }
+.slot input:focus-visible+span { outline:3px solid #4161de; outline-offset:2px }
+.slot input:checked+span { background:var(--purple); color:white }
+.slot input:checked+span::before { content:"✓ " }
+/* Siltumkartē pieejamo skaitu rāda gan tonis, gan cipars. */
+.heat strong { display:block }
+.shade-1 { background:#eee9ff }
+.shade-2 { background:#d5c9ff }
+.shade-3 { background:#8161d1; color:white }
+.shade-4 { background:#5437ad; color:white }
+/* Viena balsošanas kartīte un abas izvēles. */
+.ballot { max-width:580px; margin-inline:auto; scroll-margin-top:16px }
+.voting { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.voting button { padding-inline:6px }
+progress { width:100%; accent-color:var(--purple); height:12px }
+/* Platākos ekrānos veidlapām ir divas ailes. */
+@media(min-width:650px) {
+  .hours { grid-template-columns:repeat(5,1fr) }
+  .fields,.welcome { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .welcome form { align-self:center; gap:22px }
+  .intro { min-height:540px; padding-bottom:58% }
+  .intro img,.hero img { display:block; position:absolute; width:100%; bottom:0; left:0 }
+  .hero { display:flex }
+  .hero img { width:40%; left:auto; right:0; max-height:100%; object-fit:contain; object-position:bottom right }
+  .hero>div { width:60% }
+  main.wrap { padding-top:42px }
+}
+/* Datorā izvēlne pārvietojas uz augšējo joslu. */
+@media(min-width:900px) {
+  nav { position:static; border:none; gap:6px }
+  nav a { flex-direction:row; white-space:nowrap; padding:10px 13px; font-size:.95rem; gap:8px; border-radius:12px }
+  main.wrap { padding-bottom:60px }
+  main.guest { padding-top:clamp(40px,8vh,100px) }
+}
+/* Šaurākajos telefonos atstājam vietu arī garākiem nosaukumiem. */
+@media(max-width:390px) {
+  .brand { font-size:1.15rem }
+  .brand img { width:34px }
+  .people { grid-template-columns:repeat(2,1fr) }
+  .choice { padding:12px 4px }
+  nav a { font-size:.67rem }
+}
