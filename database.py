@@ -1,5 +1,6 @@
 """PostgreSQL vaicājumi. Katra darbība ir viena transakcija."""
 
+import logging
 import os
 from contextlib import contextmanager
 from hashlib import sha256
@@ -14,11 +15,10 @@ import matching
 import validation
 
 
-# Savienojums kļūdas gadījumā atsauc visas nepabeigtās izmaiņas.
 @contextmanager
 def connection():
-    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row,
-                         prepare_threshold=None, connect_timeout=10) as db:
+    with _report_database_errors(), psycopg.connect(
+            os.environ["DATABASE_URL"], row_factory=dict_row, prepare_threshold=None, connect_timeout=10) as db:
         db.execute("SET LOCAL search_path TO planmingle")
         yield db
 
@@ -317,3 +317,36 @@ def confirm(user_id, event_id, data):
         db.execute("""
             UPDATE events SET status='confirmed',start_at=%s,activity_id=%s,food_id=%s WHERE id=%s
         """, (start, selected["activity"], selected["food"], event_id))
+
+
+def _error_category(error):
+    # Kļūdas tekstu izmantojam tikai atpazīšanai. Žurnālā drīkst nonākt tikai kategorija.
+    message = str(error).lower()
+    patterns = {
+        "format": ("invalid dsn", "invalid uri", "invalid connection option", "missing \"=\"",
+                   "invalid percent", "invalid integer value", "invalid sslmode", "invalid uri query"),
+        "dns": ("could not translate host", "failed to resolve host", "name or service not known",
+                "getaddrinfo", "name resolution"),
+        "timeout": ("timeout", "timed out"),
+        "pooler": ("tenant or user not found", "max clients", "maxclients", "pool size",
+                   "too many clients", "circuit breaker"),
+        "authentication": ("authentication failed", "no password supplied", "invalid password",
+                           "password authentication", "sasl authentication"),
+        "permission": ("permission denied", "insufficient privilege", "no pg_hba.conf entry"),
+        "ssl": ("ssl error", "ssl connection", "certificate verify", "certificate verification",
+                "ssl required", "tls error", "does not support ssl"),
+    }
+    for category, phrases in patterns.items():
+        if any(phrase in message for phrase in phrases):
+            return category
+    return "connection" if isinstance(error, psycopg.OperationalError) else "database"
+
+
+@contextmanager
+def _report_database_errors():
+    # Pēc transakcijas atsaukšanas saglabājam esošo lapas un MCP kļūdu apstrādi.
+    try:
+        yield
+    except psycopg.Error as error:
+        logging.getLogger(__name__).error("PlanMingle DB: %s", _error_category(error))
+        raise
