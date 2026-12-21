@@ -104,14 +104,16 @@ class FlowTests(unittest.TestCase):
         self.send("/ideas/save", **idea, price="0")
         original = database.ideas(1, "Testpils")[0]["id"]
         result = self.send("/events/new", **idea, duration=2, participant_ids=["4"],
-                           start_date="2027-07-02", end_date="2027-07-02")
+                           start_date="2027-07-02", end_date="2027-07-04")
         path = result.headers["location"]
         eid = int(path.split("/")[-1])
         copy = database.event(1, eid)["ideas"][0]["id"]
 
         # Personīgās idejas dzēšana nedrīkst mainīt kopiju.
         self.send(f"/ideas/{original}/delete")
-        self.assertEqual(self.client.get(path).status_code, 200)
+        # Formas saņem ISO vērtības, bet lapā parādās īsais datumu intervāls.
+        for page in ("/", "/events", path):
+            self.assertIn("02.07.27-04.07.27", self.client.get(page).text)
         self.send(path + "/vote", 400, idea_id=copy, liked="1")
         self.send(path + "/availability", slots=["2027-07-02T10:00", "2027-07-02T11:00"])
         for liked in ("0", "1", "1"):
@@ -130,5 +132,6 @@ class FlowTests(unittest.TestCase):
         self.sign_in(1)
         self.send(path + "/confirm", **choice)
         self.assertIn("calendar.google.com", self.client.get(path).text)
+        self.assertIn("02.07.27 · 10:00", self.client.get("/events").text)
         self.send(path + "/vote", 400, liked="0", idea_id=copy)
         self.assertEqual(database.event(1, eid)["status"], "confirmed")

@@ -5,12 +5,11 @@
 {% block mobile_actions %}<button type="button" class="ev-copy" data-mobile-copy aria-label="Kopēt saiti">{{ icon('link') }}</button>{% endblock %}
 
 {# Vienots datumu pieraksts Rīgas laika intervāliem. #}
-{% set months = ['janvārī','februārī','martā','aprīlī','maijā','jūnijā','jūlijā','augustā','septembrī','oktobrī','novembrī','decembrī'] %}
 {% set short_months = ['Jan.','Feb.','Mar.','Apr.','Mai.','Jūn.','Jūl.','Aug.','Sep.','Okt.','Nov.','Dec.'] %}
 {% set weekdays = ['Pirmdien','Otrdien','Trešdien','Ceturtdien','Piektdien','Sestdien','Svētdien'] %}
 {% macro date_label(value) -%}
   {% set d = event.start_date.fromisoformat(value[:10]) -%}
-  {{ weekdays[d.weekday()] }}, {{ d.day }}. {{ months[d.month-1] }}
+  {{ weekdays[d.weekday()] }}, {{ short_date(value) }}
 {%- endmacro %}
 {% macro badge(value) -%}
   <span class="ev-date">{{ value[8:10]|int }}<small>{{ short_months[value[5:7]|int - 1] }}</small></span>
@@ -98,7 +97,7 @@
     {% if not event.complete %}
     <div class="ev-head">
       <h1>{{ event.title }}</h1>
-      <p>{{ event.start_date.strftime('%d.%m.%Y') }} – {{ event.end_date.strftime('%d.%m.%Y') }} · {{ event.duration }} h · {{ event.city }}{% if event.budget is not none %} · {{ price(event.budget) }} personai{% endif %}</p>
+      <p>{{ date_range(event.start_date, event.end_date) }} · {{ event.duration }} h · {{ event.city }}{% if event.budget is not none %} · {{ price(event.budget) }} personai{% endif %}</p>
       {% if event.description %}<p>{{ event.description }}</p>{% endif %}
     </div>
     {% else %}

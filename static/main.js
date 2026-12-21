@@ -203,11 +203,12 @@ if (editor) {
   refreshIdea();
 }
 
-// Datumu vērtības veidojam kalendāra dienās, izvairoties no laika joslu nobīdēm.
+// Saīsinām tikai parādīto datumu. Formā saglabājam ISO vērtību.
 function displayRange(start, end) {
   if (!start) return "Izvēlies datumus";
-  const format = new Intl.DateTimeFormat("lv-LV", { day:"numeric", month:"long", year:"numeric", timeZone:"UTC" });
-  return format.formatRange(new Date(start), new Date(end || start));
+  const shortDate = iso => iso.slice(2).split("-").reverse().join(".");
+  if (!end || start === end) return shortDate(start);
+  return shortDate(start) + "-" + shortDate(end);
 }
 
 // Mēneša kalendārs. Pirmā izvēle ir sākums, otrā izvēle ir beigas.
@@ -224,7 +225,7 @@ function setupCalendar(form) {
   form.querySelector("[data-dates]").hidden = true;
   start.required = end.required = false;
   opener.hidden = false;
-  if (start.value && start.value <= end.value) dateButton.textContent = displayRange(start.value, end.value);
+  if (start.value && (!end.value || start.value <= end.value)) dateButton.textContent = displayRange(start.value, end.value);
 
   function draw() {
     dialog.querySelector(".month strong").textContent = month.toLocaleDateString("lv-LV", {

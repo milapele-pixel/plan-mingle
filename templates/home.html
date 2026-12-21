@@ -44,8 +44,8 @@
     <h2>{{ item.title }}</h2>
     <div>{{ item.city }} · {{ item.duration }} h · {{ item.participant_count }} dalībn.</div>
     <div class="row">{{ icon('calendar') }}
-      {% if item.start_at %}{{ item.start_at|string|replace('T', ' ') }}
-      {% else %}{{ item.start_date }}{% if item.end_date != item.start_date %} – {{ item.end_date }}{% endif %}{% endif %}
+      {% if item.start_at %}{{ short_date(item.start_at) }} · {{ item.start_at[11:16] }}
+      {% else %}{{ date_range(item.start_date, item.end_date) }}{% endif %}
       {{ icon('arrow') }}
     </div>
   </a>
