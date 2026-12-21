@@ -28,13 +28,15 @@ Parādi idejas kartīti un plānošanas formu. Atzīmē **Visa diena** un parād
 
 Parādi, kā `database.py` funkcija `detail` sagatavo pasākuma datus. Pārlūks saņem HTML lapu, bet Claude saņem izvēlētos laukus no MCP rīka. Abi izmanto aprēķinus failā `matching.py`.
 
-## 5. Datubāze. Astoņas Supabase PostgreSQL tabulas
+## 5. Datubāze. Deviņas Supabase PostgreSQL tabulas
 
 “Piemēram, Anna ir viena lietotāja tabulā `users`. Viņas profils var piedalīties vairākos pasākumos. Tabulā `event_participants` vienā rindā glabājas Annas profila ID un “Meiteņu vakara” ID. Ārējās atslēgas sasaista šo rindu ar abiem ierakstiem.”
 
 “Ja Anna 25. decembrī var ierasties no plkst. 18.00 līdz 21.00, lietotne tabulā `availability` saglabā trīs stundu atzīmes šim pasākumam. Annas balss tabulā `votes` attiecas uz pasākuma idejas kopiju. Ja Render pārstartē lietotni, tā no jauna pieslēdzas tai pašai PostgreSQL datubāzei Supabase vidē, un Annas atzīmes joprojām ir pieejamas.”
 
 Supabase sadaļā Table Editor izvēlos shēmu planmingle un atveru tabulas events un event_participants, lai parādītu, kuras dalībnieces piedalās katrā pasākumā.
+
+“Tabulā `user_sessions` glabājas sesijas atslēgas jaucējvērtība, lietotāja ID un derīguma termiņš. Anna pēc servera pārstartēšanas var iesniegt jau atvērtu formu, ja kopš pieteikšanās nav pagājušas astoņas stundas un sesija nav atsaukta.”
 
 ## 6. Kā tabulas ir saistītas?
 

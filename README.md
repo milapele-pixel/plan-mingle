@@ -15,7 +15,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Ja demonstrācijas datubāze jau sagatavota, vajadzīgs tikai `DATABASE_URL` lokālajā `.env`. Tad pārej pie servera palaišanas.
+Ja demonstrācijas datubāzei jau ir aktuālā shēma, vajadzīgs tikai `DATABASE_URL` lokālajā `.env`. Tad pārej pie servera palaišanas.
 
 ### Jauna datubāze
 
@@ -24,17 +24,24 @@ Ja demonstrācijas datubāze jau sagatavota, vajadzīgs tikai `DATABASE_URL` lok
 3. Izveido Git ignorētu `.env` projekta saknē. Mainīgajā `DATABASE_URL` ievieto lietotnes lomas pieslēgumu. Supabase gadījumā izmanto Session pooler ar SSL. Vienreizējai ielādei pievieno `ADMIN_DATABASE_URL` un katram profilam savu sešciparu kodu mainīgajos `DEMO_PIN_1`, `DEMO_PIN_2`, `DEMO_PIN_3`, `DEMO_PIN_4`. Failu nepublicē.
 4. Izpildi `.\.venv\Scripts\python.exe seed.py`. Ielāde izveido četrus profilus, 20 idejas un divus pasākumus. Saglabā kodus privāti. Publicētā servera darbam vajadzīgs tikai `DATABASE_URL`.
 
+### Esošas datubāzes atjaunināšana
+
+Pirms jaunās lietotnes versijas palaišanas shēmas īpašnieks secīgi izpilda tikai trūkstošās migrācijas. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
+
+1. [001_profiles.sql](migrations/001_profiles.sql) pievieno profilu uzaicinājumus.
+2. [002_all_day.sql](migrations/002_all_day.sql) pievieno visas dienas pasākumu atbalstu.
+3. [003_delete_profile.sql](migrations/003_delete_profile.sql) piešķir lietotnes lomai dzēšanas tiesību tabulai `planmingle.users`. Pati migrācija datus nemaina.
+4. [004_user_sessions.sql](migrations/004_user_sessions.sql) izveido privāto tabulu `planmingle.user_sessions`. Pārejot no atmiņā glabātām sesijām, lietotājām vienreiz jāpiesakās no jauna.
+
+Pārejot uz versiju ar foto pievienošanu, atkārtoti instalē pakotnes no `requirements.txt`. Attēli izmanto esošās datubāzes teksta kolonnas. Atsevišķa migrācija vai failu glabātuve tiem nav vajadzīga.
+
 ### Serveris
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app:app --reload
 ```
 
-Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Esošai datubāzei bez visas dienas atbalsta izpildi `migrations/002_all_day.sql`. Esošā datubāzē pirms profila dzēšanas iespējošanas tabulas īpašnieks izpilda [003_delete_profile.sql](migrations/003_delete_profile.sql). Šī migrācija piešķir lietotnes lomai dzēšanas tiesību tabulai `planmingle.users`. Tā pati datus nemaina. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
-
-Pārejot uz versiju ar foto pievienošanu, atkārtoti instalē pakotnes no `requirements.txt`. Attēli izmanto esošās datubāzes teksta kolonnas. Atsevišķa migrācija vai failu glabātuve tiem nav vajadzīga.
-
-Atver [lokālo lapu](http://127.0.0.1:8000), ievadi profila vārdu un paroli (sākotnējiem profiliem līdzšinējo kodu). Serveri aptur ar Ctrl+C. Pēc pārstartēšanas piesakies vēlreiz.
+Atver [lokālo lapu](http://127.0.0.1:8000), ievadi profila vārdu un paroli (sākotnējiem profiliem līdzšinējo kodu). Serveri aptur ar Ctrl+C. Pieteikšanās paliek spēkā līdz astoņām stundām arī pēc servera pārstartēšanas. Iepriekš atvērta pieteikšanās vai reģistrācijas forma pēc pārstartēšanas jāatver no jauna.
 
 ## Pārbaudes
 

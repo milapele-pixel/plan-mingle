@@ -135,15 +135,15 @@ button:disabled { opacity:.35; cursor:default }
   <p>Render darbina lietotni un MCP serveri. Supabase glabā datus PostgreSQL datubāzē.</p>
 </section>
 <section class="database">
-  <h2>Datubāze. Astoņas Supabase PostgreSQL tabulas</h2>
+  <h2>Datubāze. Deviņas Supabase PostgreSQL tabulas</h2>
   <table>
-    <tr><th>users un invitations</th><td>Lietotāju profili un vienreizēji uzaicinājumi pievienoties grupai.</td></tr>
+    <tr><th>users, invitations, user_sessions</th><td>Profili, vienreizēji uzaicinājumi un astoņu stundu sesijas.</td></tr>
     <tr><th>events un event_participants</th><td>Katru pasākumu ar tā dalībniecēm saista viņu profilu ID.</td></tr>
     <tr><th>ideas un event_ideas</th><td>Katram pasākumam lietotne saglabā izvēlēto ideju kopijas.</td></tr>
     <tr><th>availability un votes</th><td>Katrai dalībniecei glabā pieejamo laiku un balsis par pasākuma idejām.</td></tr>
   </table>
   <p class="keys">users.id → event_participants.user_id<br>events.id → event_participants.event_id</p>
-  <p>Pēc Render restarta lietotne atkal pieslēdzas tai pašai Supabase datubāzei, tāpēc atbildes saglabājas.</p>
+  <p>Pēc Render restarta saglabājas gan atbildes, gan aktīvās lietotāju sesijas.</p>
 </section>
 <section class="light relations">
   <h2>Kā tabulas ir saistītas?</h2>

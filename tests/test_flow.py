@@ -523,3 +523,91 @@ class FlowTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertCountEqual(list(pool.map(remove, [1, 4])), [True, False])
         self.assertEqual(len(database.users()), 1)
+
+    def test_session_restart(self):
+        import sessions
+
+        self.sign_in(1)
+        day = "2027-01-02"
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        database.save_idea(1, None, idea)
+        eid = database.create_event(1, dict(idea, participant_ids=[4], duration=3,
+                                            start_date=day, end_date=day))
+        path = f"/events/{eid}"
+        self.csrf = self.token(path)
+        key = self.client.cookies.get("pm")
+        slots = [day + f"T{hour}:00" for hour in (18, 19, 20)]
+        # Citam servera procesam nav iepriekšējā procesa atmiņas.
+        with patch.object(sessions, "sessions", {}):
+            self.send(path + "/availability", slots=slots)
+            for page in (path, "/", "/events", "/ideas", "/profile", "/events/new"):
+                self.assertEqual(self.client.get(page).status_code, 200)
+            self.assertTrue(self.client.cookies.get("pm") == key)
+            self.assertTrue(self.token(path) == self.csrf)
+            self.assertEqual(database.event(1, eid)["slots"], slots)
+            self.send("/logout")
+        self.assertIsNone(sessions.current(key))
+        self.sign_in(1)
+        self.assertEqual(database.event(1, eid)["slots"], slots)
+
+    def test_session_cookie_and_migration(self):
+        import sessions
+        from hashlib import sha256
+
+        # Atveidojam iepriekšējo shēmu bez sesiju tabulas tikai šajā pagaidu testā.
+        with database.connection() as db:
+            schema = db.execute("SELECT current_schema() AS name").fetchone()["name"]
+        self.assertRegex(schema, r"^test_[0-9a-f]{16}$")
+        migration = Path("migrations/004_user_sessions.sql").read_text(encoding="utf-8")
+        with psycopg.connect(os.environ["ADMIN_DATABASE_URL"], autocommit=True) as db:
+            db.execute(sql.SQL("DROP TABLE {}.user_sessions").format(sql.Identifier(schema)))
+            db.execute(re.sub(r"\bplanmingle\b", schema, migration))
+
+        self.csrf = self.token("/login")
+        anonymous = self.client.cookies.get("pm")
+        response = self.send("/login", nickname="Ieva", password=self.passwords[1])
+        key = self.client.cookies.get("pm")
+        self.assertTrue(key != anonymous)
+        self.assertIsNone(sessions.current(anonymous))
+        for attribute in ("HttpOnly", "SameSite=lax", "Max-Age=28800"):
+            self.assertTrue(attribute in response.headers["set-cookie"])
+        with database.connection() as db:
+            row = db.execute("""
+                SELECT token_hash, extract(epoch FROM expires_at - now()) AS seconds
+                FROM user_sessions WHERE user_id = 1
+            """).fetchone()
+        self.assertTrue(row["token_hash"] == sha256(key.encode()).digest())
+        self.assertTrue(row["token_hash"].hex() != self.token("/profile"))
+        self.assertTrue(28740 < row["seconds"] <= 28800)
+        self.sign_in(1)
+        self.assertIsNone(sessions.current(key))
+        active = self.client.cookies.get("pm")
+        with psycopg.connect(os.environ["ADMIN_DATABASE_URL"]) as db:
+            db.execute(sql.SQL("UPDATE {}.user_sessions SET expires_at = now()")
+                       .format(sql.Identifier(schema)))
+        self.assertIsNone(sessions.current(active))
+        self.assertEqual(self.client.get("/profile").headers["location"], "/login")
+        self.sign_in(4)
+        with database.connection() as db:
+            self.assertEqual(db.execute("SELECT user_id FROM user_sessions").fetchall(), [{"user_id": 4}])
+
+    def test_concurrent_session_limit(self):
+        import sessions
+        from concurrent.futures import ThreadPoolExecutor
+        from fastapi import Response
+        from http.cookies import SimpleCookie
+
+        def login(uid):
+            response = Response()
+            sessions.replace(response, None, uid, secure=True)
+            cookie = SimpleCookie(response.headers["set-cookie"])["pm"]
+            self.assertTrue(cookie["secure"])
+            return cookie.value
+
+        other = login(4)
+        with patch.object(sessions, "MAX_PER_USER", 2), ThreadPoolExecutor(max_workers=3) as pool:
+            keys = list(pool.map(login, [1, 1, 1]))
+        self.assertEqual(sum(sessions.current(key) is not None for key in keys), 2)
+        database.delete_profile(1, self.passwords[1])
+        self.assertTrue(all(sessions.current(key) is None for key in keys))
+        self.assertEqual(sessions.current(other).user_id, 4)

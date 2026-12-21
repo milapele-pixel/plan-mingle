@@ -12,6 +12,8 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 4. Sākumlapā pārbaudi savu segvārdu. Telefonā izvēlne atrodas ekrāna apakšā, datorā kreisajā pusē.
 5. Lai beigtu darbu vai mainītu profilu, telefonā atver **Profils** vai datorā nospied sava profila ikonu. Izvēlies **Izrakstīties**.
 
+Pēc pieteikšanās vari turpināt darbu tajā pašā pārlūkā līdz astoņām stundām. Ja serveris tikmēr pārstartējas, vari iesniegt jau atvērtu pieejamības formu. Izrakstoties tu beidz darbu tikai šajā pārlūkā. Vienam profilam var būt līdz desmit aktīvām sesijām. Nākamā pieteikšanās aizstāj vecāko.
+
 ## Mans profils un uzaicinājumi
 
 1. Atver **Profils**, ieraksti unikālu izdomātu vārdu (1–30 rakstzīmes) un izvēlies vienu no astoņām ikonām. Spied **Saglabāt izmaiņas**. Turpmāk piesakies ar jauno vārdu un to pašu paroli.
@@ -114,6 +116,8 @@ Rīka nosaukums Claude saskarnē var būt rakstīts vārdiem. Piemēram, **Fetch
 | Situācija | Rīcība |
 | --- | --- |
 | Nevar pieslēgties | Pārbaudi vārdu un paroli. Pēc vairākiem kļūdainiem mēģinājumiem pagaidi un mēģini vēlreiz. |
+| Pēc pieejamības iesniegšanas atveras pieteikšanās lapa | Piesakies vēlreiz un atver pasākumu. Pārbaudi savas saglabātās atzīmes, pirms iesniedz tās atkārtoti. |
+| Pēc servera pārstartēšanas neder iepriekš atvērta pieteikšanās vai reģistrācijas forma | Atver pieteikšanās lapu vai sākotnējo uzaicinājuma saiti no jauna. |
 | Nevar reģistrēties | Atver pilno grupas uzaicinājuma saiti. Ja tā vairs nav derīga, palūdz jaunu. Ja vārds jau aizņemts, izvēlies citu. |
 | Pasākums nav redzams | Pārbaudi profilu, notīri meklēšanu un noskaidro, vai organizatore tevi iekļāva sarakstā. |
 | Formā parādās kļūda | Izlabo norādīto lauku. Piemēram, nosaukumā ar atstarpēm vien nepietiek. |

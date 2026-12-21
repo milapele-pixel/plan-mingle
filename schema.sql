@@ -15,6 +15,14 @@ CREATE TABLE users (
 -- ICU vienādi apstrādā arī latviešu lielos un mazos burtus dažādos serveros.
 CREATE UNIQUE INDEX users_nickname_lower ON users (lower(nickname COLLATE "und-x-icu"));
 
+-- Pieteikšanās paliek spēkā arī pēc servera pārstartēšanas.
+CREATE TABLE user_sessions (
+    token_hash bytea PRIMARY KEY CHECK (octet_length(token_hash) = 32),
+    user_id integer NOT NULL REFERENCES users ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX user_sessions_user_expiry ON user_sessions (user_id, expires_at);
+
 -- Katra dalībniece vienlaikus var izsniegt vienu vienreizēju saiti.
 CREATE TABLE invitations (
     inviter_id integer PRIMARY KEY REFERENCES users ON DELETE CASCADE,
@@ -111,6 +119,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA planmingle TO planmingle_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA planmingle TO planmingle_app;
 GRANT INSERT (nickname,avatar,pin_hash), UPDATE (nickname,avatar) ON users TO planmingle_app;
 GRANT DELETE ON TABLE planmingle.users TO planmingle_app;
+GRANT INSERT, DELETE ON user_sessions TO planmingle_app;
 GRANT INSERT, DELETE, UPDATE (token_hash,expires_at) ON invitations TO planmingle_app;
 GRANT INSERT, UPDATE, DELETE ON ideas, availability TO planmingle_app;
 GRANT INSERT ON events, event_participants, event_ideas, votes TO planmingle_app;

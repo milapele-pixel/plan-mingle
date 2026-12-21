@@ -33,7 +33,9 @@ Viens Python process apkalpo gan FastAPI lapas, gan FastMCP rīkus. Pārlūks no
 | Izveidot pasākumu | `POST /events/new` | `database.create_event` pārbauda formu un izveido saistītos ierakstus. |
 | Mainīt pieejamību, balsot vai apstiprināt | `POST /events/{event_id}/{action}` | `app.change_event` pēc darbības nosaukuma izvēlas `save_availability`, `vote` vai `confirm`. |
 
-Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē ar `HttpOnly` un `SameSite=Lax`, Render vidē arī ar `Secure`. Profila ID paliek serverī. Sesija ir derīga līdz astoņām stundām. Katrai iesniegtajai formai `app.check_session` salīdzina CSRF marķieri ar sesijā glabāto. Funkcija `sessions.allowed` ierobežo pieteikšanās mēģinājumus piecu minūšu intervālā pēc profila vārda un IP adreses.
+Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē ar `HttpOnly` un `SameSite=Lax`, Render vidē arī ar `Secure`. Funkcija `sessions._start_login` privātajā tabulā `planmingle.user_sessions` saglabā atslēgas SHA-256 jaucējvērtību, profila ID un derīguma termiņu. Astoņas stundas skaita no pieteikšanās brīža. Jauna pieteikšanās atstāj spēkā ne vairāk kā desmit jaunākās sesijas šim profilam. Izrakstoties `sessions.logout` dzēš konkrētās sesijas ierakstu.
+
+Funkcija `sessions.current` pēc sīkdatnes jaucējvērtības atrod derīgu sesiju. Funkcija `sessions._user_session` no tās pašas atslēgas ar prefiksu `csrf:` aprēķina formas CSRF marķieri. Pēc servera pārstartēšanas tas ir tāds pats, tāpēc `app.check_session` var pārbaudīt arī iepriekš atvērtu formu. Funkcija `sessions.allowed` ierobežo pieteikšanās mēģinājumus piecu minūšu intervālā pēc profila vārda un IP adreses.
 
 ## Datubāzes saites
 
@@ -43,6 +45,7 @@ Primārā atslēga (PK) identificē vienu ierakstu. Piemēram, `users.id` norād
 |---|---|
 | `users` | Profils, segvārds, avatārs un Argon2 paroles jaucējvērtība laukā `pin_hash`. |
 | `invitations` | `inviter_id` norāda uz lietotāju. Glabā tikai saites koda SHA-256 jaucējvērtību un derīguma termiņu. |
+| `user_sessions` | `token_hash` ir primārā atslēga. `user_id` norāda uz `users.id`, un `expires_at` nosaka sesijas derīguma termiņu. |
 | `ideas` | Personīgās idejas. Lauks `user_id` norāda uz `users.id`. |
 | `events` | Pasākums, ilgums un gala izvēle. `created_by` norāda uz organizatores profilu. |
 | `event_participants` | Pāris `(event_id, user_id)` saista pasākumu un profilu. `submitted_at` parāda, vai pieejamība iesniegta. |
@@ -54,7 +57,7 @@ Katram profilam var būt viena aktīva grupas uzaicinājuma saite. Tā der 24 st
 
 **Profila dzēšana.** `database.delete_profile` pārbauda paroli un vienā transakcijā bloķē profilus ID secībā. Tādējādi divi vienlaicīgi pieprasījumi nevar izdzēst abus pēdējos profilus. Serveris atsaka dzēšanu pēdējam profilam un ikvienam profilam, kas izveidojis pasākumu vai piedalās tajā. Tas attiecas arī uz apstiprinātiem pasākumiem. Pasākumi, ideju kopijas un balsis saglabājas.
 
-Ja dzēšana atļauta, serveris neatgriezeniski noņem lietotājas personīgās idejas un profila rindu ar paroles jaucējvērtību. Ārējās atslēgas noteikums `ON DELETE CASCADE` noņem viņas izsniegto uzaicinājumu. Ja kāds solis neizdodas, datubāze atsauc arī ideju dzēšanu. Pēc sekmīgas transakcijas `sessions.revoke_user` aizver šī profila sesijas. Nākamajā pieprasījumā `database.user_exists` palīdz noraidīt novecojušu sesiju. Vārda vai ikonas labošana šīs darbības neveic.
+Ja dzēšana atļauta, serveris neatgriezeniski noņem lietotājas personīgās idejas un profila rindu ar paroles jaucējvērtību. Ārējās atslēgas noteikums `ON DELETE CASCADE` noņem viņas izsniegto uzaicinājumu un visas šī profila sesijas. Ja kāds solis neizdodas, datubāze atsauc arī ideju dzēšanu. Vārda vai ikonas labošana šīs darbības neveic.
 
 Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaicinātās dalībnieces un ideju kopijas pēc pilsētas un kategorijas. Ja kādā vajadzīgajā kategorijā trūkst ideju, serveris atsauc visu darbību. Personīgās idejas dzēšana kopijai iestata `source_id` vērtību `NULL`. Pasākuma vēsture saglabājas.
 
@@ -105,7 +108,7 @@ Katram rīkam ir norāde `readOnlyHint=True`. Rakstīšanu datubāzē šī piepr
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-2. Ja datubāze jau sagatavota ar aktuālo shēmu, norādi tikai lietotnes `DATABASE_URL` lokālajā `.env` un pārej uz 4. soli. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi [schema.sql](../schema.sql). Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības. Esošai shēmai bez profila dzēšanas tiesībām tabulas īpašnieks izpilda [003_delete_profile.sql](../migrations/003_delete_profile.sql). Tā piešķir lietotnes lomai tikai papildu `DELETE` tiesību tabulai `planmingle.users`. Vecākas shēmas atjaunināšana aprakstīta [README](../README.md).
+2. Ja datubāze jau sagatavota ar aktuālo shēmu, norādi tikai lietotnes `DATABASE_URL` lokālajā `.env` un pārej uz 4. soli. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi [schema.sql](../schema.sql). Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības. Esošai shēmai bez profila dzēšanas tiesībām tabulas īpašnieks izpilda [003_delete_profile.sql](../migrations/003_delete_profile.sql). Tā piešķir lietotnes lomai tikai papildu `DELETE` tiesību tabulai `planmingle.users`. Ja vēl nav tabulas `planmingle.user_sessions`, pirms jaunās versijas palaišanas shēmas īpašnieks vienreiz izpilda [004_user_sessions.sql](../migrations/004_user_sessions.sql). Vecākas shēmas atjaunināšana aprakstīta [README](../README.md).
 3. Lokālajā, Git ignorētajā `.env` norādi lietotnes `DATABASE_URL`. Pirmajai datu ielādei papildus norādi `ADMIN_DATABASE_URL` un katram profilam savu `DEMO_PIN_1` līdz `DEMO_PIN_4`. Tukšā shēmā vienreiz izpildi `.\.venv\Scripts\python.exe seed.py`. Iegūsi četrus profilus, 20 idejas un divus pasākumus. Pēc ielādes administratora piekļuvi un PIN mainīgos izņem no lietotnes vides.
 4. Pārbaudi aprēķinus un palaid serveri.
 
@@ -122,7 +125,7 @@ Katram rīkam ir norāde `readOnlyHint=True`. Rakstīšanu datubāzē šī piepr
 1. Izmanto sagatavoto Supabase PostgreSQL datubāzi. Tikai tukšai datubāzei vajadzīga shēmas izveide un demonstrācijas datu ielāde.
 2. Render panelī piesaisti GitHub repozitorija zaru `main` un izmanto [render.yaml](../render.yaml) kā Blueprint. Pārbaudi, ka paredzēts viens Python tīmekļa serviss ar plānu `free`. Būvēšanas komanda ir `pip install -r requirements.txt`, palaišanas komanda ir `python -m uvicorn app:app --host 0.0.0.0 --port $PORT --no-access-log`.
 3. Render slepenajā vides mainīgajā `DATABASE_URL` norādi Supabase lietotnes lomas pieslēgumu ar SSL. Failā `render.yaml` šim mainīgajam ir `sync: false`, tā vērtību Git nesaglabā. Administratora piekļuve un demonstrācijas profilu paroles Render nav vajadzīgas.
-4. Pārbaudi izvietotā Git komita identifikatoru. Atver HTTPS adresi ar ceļu `/health`. Atbilde `{"status":"ok"}` apliecina servera darbību. Datubāzes pieslēgumu pārbaudi atsevišķi, piesakoties, saglabājot ideju un atrodot to pēc servisa pārstartēšanas. Pārbaudi sarakstu, pasākumu un formu datorā un telefonā.
+4. Pārbaudi izvietotā Git komita identifikatoru. Atver HTTPS adresi ar ceļu `/health`. Atbilde `{"status":"ok"}` apliecina servera darbību. Datubāzes pieslēgumu pārbaudi atsevišķi, piesakoties, saglabājot ideju un atrodot to pēc servisa pārstartēšanas. Pārbaudi arī sesiju. Pirms pārstartēšanas atver testa pasākuma pieejamības formu. Pēc pārstartēšanas tajā pašā pārlūkā iesniedz formu un pārbaudi, vai atbilde saglabāta bez atkārtotas pieteikšanās. Pārbaudi sarakstu, pasākumu un formu datorā un telefonā.
 5. Skriptam `tests/check_mcp.py` kā argumentu nodod pilno publisko HTTPS adresi ar ceļu `/mcp`. Pievieno šo pašu adresi Claude kā pielāgotu savienotāju. Salīdzini atbildes ar lapā redzamo un pēc datu maiņas atkārto to pašu jautājumu. Savienošanas soļi ir [lietotāja pamācībā](LIETOTAJA_PAMACIBA.md).
 
-Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vai viena kalendāra diena. Sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.
+Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vai viena kalendāra diena. Anonīmās sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta iepriekš atvērta pieteikšanās vai reģistrācijas forma jāatver no jauna. Pārejot no vecās versijas uz datubāzē glabātām sesijām, visām lietotājām vienreiz jāpiesakās no jauna.

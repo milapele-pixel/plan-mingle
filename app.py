@@ -74,16 +74,11 @@ async def check_session(request: Request, call_next):
         return await call_next(request)
 
     key = request.cookies.get("pm")
-    session = sessions.current(key)
-    # Arī citā logā vai servera procesā dzēsts profils vairs nedrīkst darboties.
-    if session and session.user_id:
-        try:
-            exists = await run_in_threadpool(database.user_exists, session.user_id)
-        except psycopg.Error as exc:
-            return await unavailable(request, exc)
-        if not exists:
-            sessions.revoke_user(session.user_id)
-            session = None
+    # Sesiju pārbauda datubāzē arī pēc servera pārstartēšanas.
+    try:
+        session = await run_in_threadpool(sessions.current, key)
+    except psycopg.Error as exc:
+        return await unavailable(request, exc)
     cookie = None
     if path not in ("/login", "/join") and (not session or not session.user_id):
         # Pirms pieteikšanās atceramies tikai pasākuma numuru.
@@ -213,7 +208,7 @@ def delete_profile(request: Request):
     except ValueError as exc:
         return page(request, "profile", str(exc), delete_error=True)
     sessions.success(ip, account)
-    sessions.revoke_user(uid)
+    # Dzēšot profilu, PostgreSQL tajā pašā transakcijā dzēš visas tā sesijas.
     response = redirect("/login?deleted=1")
     response.delete_cookie("pm")
     return response
