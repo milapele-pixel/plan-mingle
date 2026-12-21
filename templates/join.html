@@ -7,8 +7,8 @@
   <input type="hidden" name="token" value="{{ form.get('token', '') }}">
   {% include '_identity.html' %}
   <label>Parole
-    <input name="password" type="password" required autocomplete="new-password" minlength="10" maxlength="128">
-    <small>Izvēlies vismaz 10 rakstzīmes.</small>
+    <input name="password" type="password" required autocomplete="new-password" minlength="6" maxlength="128">
+    <small>Izvēlies 6–128 rakstzīmju paroli.</small>
   </label>
   <button>Izveidot profilu</button>
 </form>

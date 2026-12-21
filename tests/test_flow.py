@@ -137,7 +137,6 @@ class FlowTests(unittest.TestCase):
         self.csrf = self.token("/join")
         account = dict(nickname="Liepa", avatar="6", password=token_hex(12))
         self.send("/join", 400, token=old, **account)
-        self.send("/join", 400, token=token, **(account | dict(password="x")))
         self.send("/join", 400, token=token, **(account | dict(nickname=database.users()[0]["nickname"])))
         self.send("/join", token=token, **account)
         self.assertIn("Liepa", self.client.get("/profile").text)
@@ -147,6 +146,35 @@ class FlowTests(unittest.TestCase):
         self.send("/join", 400, token=token, **(account | dict(nickname="Ozols")))
         self.send("/login", **account)
         self.assertEqual(len(database.users()), 3)
+
+    def test_join_password_limits(self):
+        self.csrf = self.token("/join")
+        page = self.client.get("/join").text
+        self.assertIn('minlength="6"', page)
+        self.assertIn('maxlength="128"', page)
+        token = database.create_invite(1)
+        account = dict(nickname="Liepa", avatar="6")
+        # Kļūdaina ievade nedrīkst izlietot vienreizējo saiti.
+        for password in ("", " " * 6, token_hex(3)[:5], token_hex(65)[:129]):
+            response = self.send("/join", 400, token=token, password=password, **account)
+            self.assertIn("6 līdz 128", response.text)
+        self.assertEqual(len(database.users()), 2)
+
+        # Abas robežas ir derīgas gan reģistrējoties, gan piesakoties vēlreiz.
+        for size in (6, 128):
+            if size == 128:
+                token = database.create_invite(1)
+                account["nickname"] = "Ozols"
+            password = token_hex(size // 2)
+            self.csrf = self.token("/join")
+            self.send("/join", token=token, password=password, **account)
+            self.csrf = self.token("/profile")
+            self.send("/logout")
+            self.csrf = self.token("/login")
+            self.send("/login", password=password, **account)
+            self.csrf = self.token("/profile")
+            self.send("/logout")
+        self.assertEqual(len(database.users()), 4)
 
     def test_all_day(self):
         self.sign_in(1)

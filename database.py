@@ -75,8 +75,8 @@ def create_invite(uid):
 
 def register(token, nickname, avatar, password):
     name, icon = validation.profile(nickname, avatar)
-    if not password or not 10 <= len(password) <= 128 or password.isspace():
-        raise ValueError("Ievadi paroli ar 10 līdz 128 rakstzīmēm.")
+    if not password or not 6 <= len(password) <= 128 or password.isspace():
+        raise ValueError("Ievadi paroli ar 6 līdz 128 rakstzīmēm. Ar atstarpēm vien nepietiek.")
     try:
         with connection() as db:
             # Dzēšana un profila izveide notiek kopā. Kļūdas gadījumā saite paliek derīga.

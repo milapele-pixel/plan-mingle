@@ -17,7 +17,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 1. Atver **Profils**, ieraksti unikālu izdomātu vārdu (1–30 rakstzīmes) un izvēlies vienu no astoņām ikonām. Spied **Saglabāt izmaiņas**. Turpmāk piesakies ar jauno vārdu un to pašu paroli.
 2. Sadaļā **Uzaicini grupā** spied **Izveidot saiti**, tad **Kopēt saiti**. Ja pārlūks liedz piekļuvi starpliktuvei, nokopē iezīmēto saiti manuāli.
 3. Nosūti saiti privāti vienam cilvēkam. Tā der vienai reģistrācijai 24 stundas. Nospiežot **Izveidot jaunu saiti**, tava iepriekšējā saite zaudē spēku. Vietējā adrese 127.0.0.1 darbojas tikai tajā pašā datorā.
-4. Saņēmējs atver saiti, izvēlas vārdu, ikonu un 10–128 rakstzīmju paroli, tad spiež **Izveidot profilu**. Pēc reģistrācijas atveras jaunais profils. Lai jaunā dalībniece piedalītos pasākumā, atzīmē viņu, veidojot jaunu pasākumu. Iepriekšējo pasākumu dalībnieču saraksti nemainās.
+4. Saņēmējs atver saiti, izvēlas vārdu, ikonu un 6–128 rakstzīmju paroli, tad spiež **Izveidot profilu**. Pēc reģistrācijas atveras jaunais profils. Lai jaunā dalībniece piedalītos pasākumā, atzīmē viņu, veidojot jaunu pasākumu. Iepriekšējo pasākumu dalībnieču saraksti nemainās.
 
 ## Ideju saraksts
 
