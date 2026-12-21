@@ -34,7 +34,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 2. Sadaļā **Par pasākumu** ievadi nosaukumu un pilsētu. Ja vēlies, pievieno aprakstu. Izvēlies aktivitāti, ēdināšanu vai abus veidus. Lietotne atlasīs atbilstošās idejas no visu dalībnieču sarakstiem.
 3. Telefonā spied **Turpināt**. Datorā laiku un dalībnieces redzēsi labajā pusē.
 4. Spied **Izvēlies datumus**. Ar bultiņām pārslēdz mēnešus, atzīmē pirmo un pēdējo dienu un spied **Saglabāt datumus**. Vienai dienai pietiek ar vienu nospiedienu. Intervāls kopā ar abām robežām drīkst aptvert līdz 31 dienai.
-5. Norādi ilgumu no 1 līdz 15 veselām stundām. Budžetu personai vari izlaist. Budžets palīdz salīdzināt izmaksas un neizslēdz dārgākas idejas.
+5. Izvēlies 1–15 stundas (sākumā 3) vai atzīmē **Visa diena**. Stundu izvēlne kļūs neaktīva. Noņemot atzīmi, atkal būs pieejams iepriekšējais ilgums. No datumu intervāla organizatore beigās izvēlēsies vienu dienu. Budžetu personai vari izlaist. Budžets palīdz salīdzināt izmaksas un neizslēdz dārgākas idejas.
 6. Atzīmē uzaicinātās dalībnieces. Zvaigznīte apzīmē tevi kā organizatori. Telefonā spied **Turpināt**, datorā **Pārbaudīt ielūgumu**.
 7. Pārbaudi ielūgumu. Lai labotu izvēli, izmanto zīmuļa pogu vai atgriezies iepriekšējā solī. Spied **Izveidot pasākumu**. Uzaicinātās tagad redz pasākumu savā profilā.
 8. Ja vajadzīga saite, datorā spied **Kopēt saiti**, telefonā izmanto saites ikonu. Nosūti saiti uzaicinātajām. Saite pati nepiešķir piekļuvi.
@@ -42,7 +42,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 ## Dalība un balsošana
 
 1. Atver **Pasākumi**, ievadi nosaukumu vai pilsētu, spied **Meklēt** un izvēlies kartīti. Atzīme **Gaida tavu atbildi** norāda uz neiesniegtu pieejamību vai atlikušu balsojumu.
-2. Sadaļā **Kad tu tiec?** izvēlies dienu. Spied vai velc pāri brīvajām stundām. Ar tastatūru izmanto Tab un atstarpes taustiņu. Atkārtota izvēle atceļ atzīmi. Laiks ir pēc Rīgas laika.
+2. Sadaļā **Kad tu tiec?** visas dienas pasākumam atzīmē visus derīgos datumus. Stundu pasākumam izvēlies dienu un spied vai velc pāri brīvajām stundām. Ar tastatūru izmanto Tab un atstarpes taustiņu. Atkārtota izvēle atceļ atzīmi. Laiks ir pēc Rīgas laika.
 3. Piemēram, brīvam laikam no plkst. 18.00 līdz 21.00 atzīmē **18–19**, **19–20** un **20–21**. Pārslēdz dienu un turpini atzīmēt stundas.
 4. Spied **Saglabāt pieejamību**. Ja netiec, atstāj visas dienas tukšas un saglabā. Tādā gadījumā organizatore redzēs, ka esi atbildējusi. Lai ko mainītu, atver **Mana pieejamība · labot** un saglabā vēlreiz.
 5. Balso par katru ideju, arī savējo. Poga **Gribu** vai **Negribu** saglabā balsi un atver nākamo ideju. Pārējās dalībnieces nav jāgaida.
@@ -50,9 +50,9 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 
 ## Rezultāti un kalendārs
 
-1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. **Pieejamības siltumkartē** izvēlies dienu. Jo tumšāks ir stundas lauciņš, jo vairāk dalībnieču tiek. Mazais skaitlis zem laika rāda precīzu skaitu. Lai redzētu jaunākās atbildes, pārlādē lapu.
+1. Organizatore sadaļā **Labākie laiki** redz, cik dalībnieču tiek uz visu pasākuma ilgumu. Visas dienas pasākumam sadaļā **Labākie datumi** redzēsi piemērotākās dienas, bet siltumkartē katra datuma dalībnieču skaitu. Stundu pasākumam **Pieejamības siltumkartē** izvēlies dienu. Jo tumšāks ir stundas lauciņš, jo vairāk dalībnieču tiek. Mazais skaitlis zem laika rāda precīzu skaitu. Lai redzētu jaunākās atbildes, pārlādē lapu.
 2. Kad visas ir nobalsojušas par katru ideju, atver **Rezultāti**. Trīs “Gribu” no četrām dalībniecēm dod 75 % atbalstu. Idejas ar vienādu balsu skaitu dala vietu savā kategorijā. Lai izvērstu visu sarakstu, spied **Visas**.
-3. Ja organizē pasākumu, atzīmē piemērotāko laiku. Ja neviens ieteikums neder, atver **Izvēlēties citu laiku**. Telefonā spied **Skatīt balsojumu**.
+3. Ja organizē pasākumu, atzīmē piemērotāko laiku vai vienu datumu visas dienas pasākumam. Ja neviens ieteikums neder, atver **Izvēlēties citu laiku**. Telefonā spied **Skatīt balsojumu**.
 4. Izvēlies vienu ideju katrā vajadzīgajā kategorijā. Datorā izvēles ir blakus laikiem. Telefonā spied **Pārskatīt izvēli**. Pārbaudi izmaksas, brīdinājumus par nezināmām cenām un budžeta pārsniegumu.
 5. Pārliecinies par izvēli un spied **Apstiprināt pasākumu**. Visas uzaicinātās tagad redz pasākuma plānu.
 6. Spied **Pievienot Google Calendar**, pārbaudi informāciju jaunajā cilnē un Google kalendārā spied **Saglabāt**. Pēc norises beigām pasākuma kartīti atradīsi sadaļā **Pasākumu vēsture** vai telefonā **Vēsture**.

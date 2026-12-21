@@ -1,7 +1,7 @@
 """FastAPI saņem pieprasījumu, nolasa datus un aizpilda HTML veidni."""
 import os
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from secrets import compare_digest
 from urllib.parse import urlencode
 from unicodedata import normalize
@@ -245,16 +245,22 @@ def create_event(request: Request):
 
 
 def calendar_url(event):
-    # Google saņem UTC laiku, tāpēc vasarā un ziemā nobīde var atšķirties.
     if event["status"] != "confirmed":
         return None
-    local = datetime.fromisoformat(event["start_at"]).replace(tzinfo=ZoneInfo("Europe/Riga"))
-    start = local.astimezone(timezone.utc)
-    end = start + timedelta(hours=event["duration"])
+    if event["duration"] is None:
+        # Beigu datums nav ieskaitīts. Arī pulksteņa maiņas dienā tā ir viena diena.
+        day = date.fromisoformat(event["start_at"])
+        dates = f"{day:%Y%m%d}/{day + timedelta(days=1):%Y%m%d}"
+    else:
+        # Stundu pasākumiem Google saņem UTC laiku ar pareizo Rīgas nobīdi.
+        local = datetime.fromisoformat(event["start_at"]).replace(tzinfo=ZoneInfo("Europe/Riga"))
+        start = local.astimezone(timezone.utc)
+        end = start + timedelta(hours=event["duration"])
+        dates = f"{start:%Y%m%dT%H%M%SZ}/{end:%Y%m%dT%H%M%SZ}"
     chosen = [i for i in event["ideas"] if i["id"] in (event["activity_id"], event["food_id"])]
     details = [event["description"]] + [f"{i['title']} {i['url']}" for i in chosen]
     params = dict(action="TEMPLATE", text=event["title"], location=event["city"],
-                  dates=f"{start:%Y%m%dT%H%M%SZ}/{end:%Y%m%dT%H%M%SZ}",
+                  dates=dates,
                   details="\n".join(details), ctz="Europe/Riga")
     return "https://calendar.google.com/calendar/render?" + urlencode(params)
 

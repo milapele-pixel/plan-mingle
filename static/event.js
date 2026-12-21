@@ -93,7 +93,8 @@ if (decision) {
     const names = [...card.querySelectorAll("img")].map(image => image.alt);
     const others = input.hasAttribute("data-other");
     const date = decision.querySelector(".ev-preview .ev-date");
-    const day = new Date(input.value);
+    // ISO datumu bez laika interpretējam kā lokālu kalendāra dienu.
+    const day = new Date(input.value.slice(0, 10) + "T12:00");
     date.textContent = day.getDate();
     const month = document.createElement("small");
     month.textContent = day.toLocaleDateString("lv-LV", {month:"short"});
@@ -106,6 +107,7 @@ if (decision) {
     }
     const fit = names.length === people.length ? "visām" : names.length + " no " + people.length;
     decision.querySelector("[data-fit]").textContent = others ? "Dalībnieces" :
+      input.value.length === 10 ? "Šis datums der " + fit :
       "Plkst. " + input.dataset.interval.slice(0,5) + " der " + fit;
   }
   decision.addEventListener("change", () => { updateTime(); updateCosts(); });

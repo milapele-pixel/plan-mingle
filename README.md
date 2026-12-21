@@ -26,7 +26,7 @@ Ja demonstrācijas datubāze jau sagatavota, vajadzīgs tikai `DATABASE_URL` lok
 .\.venv\Scripts\python.exe -m uvicorn app:app --reload
 ```
 
-Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
+Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Esošai datubāzei bez visas dienas atbalsta izpildi `migrations/002_all_day.sql`. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
 
 Atver [lokālo lapu](http://127.0.0.1:8000), ievadi profila vārdu un paroli (sākotnējiem profiliem līdzšinējo kodu). Serveri aptur ar Ctrl+C. Pēc pārstartēšanas piesakies vēlreiz.
 

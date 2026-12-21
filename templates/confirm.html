@@ -11,7 +11,10 @@
   <div class="ev-columns ev-decisions">
     {% if choosing %}
     <section class="ev-box" id="ev-time">
-      <div class="ev-line"><h2>Piemērotākie laiki</h2><span>{{ icon('clock') }} {{ event.duration }} h</span></div>
+      <div class="ev-line">
+        <h2>{{ 'Piemērotākie datumi' if event.duration is none else 'Piemērotākie laiki' }}</h2>
+        {% if event.duration is not none %}<span>{{ icon('clock') }} {{ duration_label(event.duration) }}</span>{% endif %}
+      </div>
       {% set best = event.best_times|map(attribute='start_at')|list %}
       {% set selected = form.get('start_at') or best|first|default('') %}
       <div class="ev-times">
@@ -20,7 +23,7 @@
         <label class="ev-card">
           {{ badge(option.start_at) }}
           <span>
-            <strong>{{ interval(option.start_at) }}</strong>
+            <strong>{{ date_label(option.start_at) if event.duration is none else interval(option.start_at) }}</strong>
             <span class="ev-count">{{ faces(available) }} {{ option.count }} no {{ event.participant_count }}</span>
             {% if option.missing %}<small>Netiek — {{ option.missing|join(', ') }}</small>{% endif %}
           </span>
@@ -29,20 +32,21 @@
                  {% if selected == option.start_at %}checked{% endif %}>
         </label>
         {% else %}
-        <p>Nav pietiekami gara brīva intervāla. Vienojieties par citu laiku.</p>
+        <p>{{ 'Neviena netiek visu dienu. Vienojieties par datumu.' if event.duration is none else 'Nav pietiekami gara brīva intervāla. Vienojieties par citu laiku.' }}</p>
         {% endfor %}
       </div>
       {# Saglabājam iespēju vienoties arī par citu laiku atļautajās dienās. #}
-      {% if best|length < event.days|length * (16-event.duration) %}
+      {% set per_day = 1 if event.duration is none else 16 - event.duration %}
+      {% if best|length < event.days|length * per_day %}
       <details class="ev-alternative" {% if not best or selected not in best %}open{% endif %}>
-        <summary>Izvēlēties citu laiku</summary>
+        <summary>Izvēlēties citu {{ 'datumu' if event.duration is none else 'laiku' }}</summary>
         <div class="ev-times">
           {% for day in event.days %}
-          {% for hour in range(8,24-event.duration) %}
-          {% set slot = day ~ 'T%02d:00'|format(hour) %}
+          {% for hour in range(8,8+per_day) %}
+          {% set slot = day if event.duration is none else day ~ 'T%02d:00'|format(hour) %}
           {% if slot not in best %}
           <label class="ev-card">
-            <span>{{ date_label(day) }} · {{ interval(slot) }}</span>
+            <span>{{ date_label(day) }} · {% if event.duration is none %}{{ event.heatmap.get(day, 0) }} no {{ event.participant_count }}{% else %}{{ interval(slot) }}{% endif %}</span>
             <input type="radio" name="start_at" value="{{ slot }}" required
                    data-date-text="{{ date_label(day) }}" data-interval="{{ interval(slot) }}" data-other
                    {% if selected == slot %}checked{% endif %}>

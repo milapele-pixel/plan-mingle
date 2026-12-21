@@ -5,7 +5,12 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 
-# Saglabājam visus vienlīdz labos intervālus un cilvēku skaitu katrā stundā.
+def slot_key(moment, duration):
+    # Visas dienas izvēlē pusnakti lietotājai nerādām.
+    return moment.date().isoformat() if duration is None else moment.isoformat(timespec="minutes")
+
+
+# Saglabājam visus vienlīdz labos intervālus un cilvēku skaitu katrā lauciņā.
 def schedule(row, participants, availability):
     days = [(row["start_date"] + timedelta(days=i)).isoformat()
             for i in range((row["end_date"] - row["start_date"]).days + 1)]
@@ -15,21 +20,24 @@ def schedule(row, participants, availability):
 
     best = []
     maximum = 0
+    duration = row["duration"]
+    # Visai dienai ir tikai viens lauciņš ar datuma sākumu.
+    hours = (0,) if duration is None else range(8, 24 - duration)
     for day in days:
-        for hour in range(8, 24 - row["duration"]):
+        for hour in hours:
             start = datetime.fromisoformat(f"{day}T{hour:02}:00")
             # Kopu šķēlumā paliek tikai tās pašas personas visās secīgajās stundās.
             people = set.intersection(*(free[start + timedelta(hours=i)]
-                                        for i in range(row["duration"])))
+                                        for i in range(duration or 1)))
             if not people or len(people) < maximum:
                 continue
             if len(people) > maximum:
                 maximum = len(people)
                 best.clear()
             missing = [p["nickname"] for p in participants if p["submitted"] and p["id"] not in people]
-            best.append(dict(start_at=start.isoformat(timespec="minutes"),
+            best.append(dict(start_at=slot_key(start, duration),
                              count=maximum, missing=missing))
-    heatmap = {t.isoformat(timespec="minutes"): len(ids) for t, ids in free.items()}
+    heatmap = {slot_key(t, duration): len(ids) for t, ids in free.items()}
     return dict(days=days, heatmap=heatmap, best_times=best)
 
 

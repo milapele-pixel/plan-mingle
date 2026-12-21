@@ -42,9 +42,9 @@
       {% if item.is_organizer %}<small>Tu organizē</small>{% endif %}
     </div>
     <h2>{{ item.title }}</h2>
-    <div>{{ item.city }} · {{ item.duration }} h · {{ item.participant_count }} dalībn.</div>
+    <div>{{ item.city }} · {{ duration_label(item.duration) }} · {{ item.participant_count }} dalībn.</div>
     <div class="row">{{ icon('calendar') }}
-      {% if item.start_at %}{{ short_date(item.start_at) }} · {{ item.start_at[11:16] }}
+      {% if item.start_at %}{{ short_date(item.start_at) }}{% if item.duration is not none %} · {{ item.start_at[11:16] }}{% endif %}
       {% else %}{{ date_range(item.start_date, item.end_date) }}{% endif %}
       {{ icon('arrow') }}
     </div>

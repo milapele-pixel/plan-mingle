@@ -33,7 +33,7 @@ Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pār
 | `ideas` | Personīgās idejas. Lauks `user_id` norāda uz `users.id`. |
 | `events` | Pasākums, ilgums un gala izvēle. `created_by` norāda uz organizatores profilu. |
 | `event_participants` | Pāris `(event_id, user_id)` saista pasākumu un profilu. `submitted_at` parāda, vai pieejamība iesniegta. |
-| `availability` | Viena dalībnieces brīvā stunda. Atsauce uz dalību un stundas sākums kopā ir unikāli. |
+| `availability` | Viena brīva stunda vai visas dienas atzīme plkst. 00.00. Dalības un laika kombinācija ir unikāla. |
 | `event_ideas` | Pasākuma ideju kopijas. `source_id` norāda uz sākotnējo ideju, kamēr tā pastāv. |
 | `votes` | Dalībnieces atbilde `liked`. Atslēgas ietver pasākuma ID, tāpēc nevar nobalsot par cita pasākuma ideju. |
 
@@ -43,12 +43,13 @@ Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaici
 
 ## Aprēķini un datu pārbaude
 
+- **Visa diena.** Ja atzīmēta rūtiņa `all_day`, serveris saglabā `events.duration` kā `NULL`. Katrai dienai ir viena izvēle. Lapa un MCP rāda tikai datumu. MCP laukā `all_day` atgriež `true`, un intervāla beigas ir nākamais datums.
 - **Laiks.** Funkcija `matching.schedule` atrod dalībnieču ID kopu šķēlumu visās pieprasītā intervāla stundās. Ja Līva tiek no 18 līdz 19 un Anna no 19 līdz 20, kopīga divu stundu intervāla nav. Vienādu labāko rezultātu gadījumā atgriež visus intervālus. Tukša iesniegta izvēle nozīmē “netieku”. Neatbildējušās uzskaita atsevišķi.
 - **Balsis.** Kombinācija `(event_id, user_id, idea_id)` ir unikāla. Atkārtota balss aizstāj iepriekšējo. Kad visas ir nobalsojušas par katru ideju, `matching.ranking` sakārto katras kategorijas idejas pēc pozitīvo balsu skaita. Trīs balsis no četrām dod 75 %. Vienāds balsu skaits dod vienādu vietu.
 - **Izmaksas.** Funkcija `matching.costs` summē zināmās cenas personai. Nulle nozīmē bezmaksas piedāvājumu. Ja trūkst cenas, summa ir nepilnīga. Budžets neierobežo atlasi.
 - **Ievade.** Serveris noraida, piemēram, tukšu nosaukumu, beigu datumu pirms sākuma datuma un negatīvu cenu. SQL vaicājumos lietotājas ievadītās vērtības nodod atsevišķi no komandas teksta.
 - **Apstiprināšana.** Funkcija `database.lock_event` bloķē konkrēto pasākuma rindu līdz transakcijas beigām. Tikai organizatore var saglabāt gala izvēli, kad savāktas visas balsis. Pēc apstiprināšanas serveris noraida balsojuma un pieejamības izmaiņas.
-- **Kalendārs.** Funkcija `app.calendar_url` pārveido izvēlēto Rīgas laiku uz UTC un izveido aizpildītu Google Calendar saiti. Lietotāja pati saglabā ierakstu.
+- **Kalendārs.** Funkcija `app.calendar_url` pārveido izvēlēto Rīgas laiku uz UTC un izveido aizpildītu Google Calendar saiti. Visas dienas saitei izmanto izvēlēto datumu un nākamās dienas datumu bez pulksteņa laika. Lietotāja pati saglabā ierakstu.
 
 ## MCP rīki
 
@@ -86,4 +87,4 @@ Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildē
 
 Supabase projektā sagatavo shēmu un demonstrācijas datus tāpat kā lokāli. Render tīmekļa servisam piesaisti GitHub repozitoriju. Būvēšanas komanda ir `pip install -r requirements.txt`, palaišanas komanda ir `uvicorn app:app --host 0.0.0.0 --port $PORT`. Render vides mainīgajā `DATABASE_URL` glabā lietotnes lomas pieslēgumu. Claude pielāgotajam savienotājam izmanto publicētās HTTPS adreses ceļu `/mcp`. Pārbaudi, vai pēc izmaiņas lapā atkārtots Claude jautājums atspoguļo jaunos datus.
 
-Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vienā dienā. Sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.
+Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vai viena kalendāra diena. Sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.

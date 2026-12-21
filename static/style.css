@@ -210,6 +210,13 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 [data-stage="2"] { gap:17px }
 .members { padding-top:20px; border-top:1px solid var(--line); margin-top:auto }
 .members strong,[data-edit] { color:var(--blue)!important; font-size:14px }
+.duration-row { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:end }
+.duration-row .row { min-height:46px; gap:6px; cursor:pointer }
+.duration-row select:disabled { opacity:.5 }
+@media(max-width:370px), (min-width:801px) and (max-width:920px) {
+  .duration-row .icon:first-child { display:none }
+  .duration-row .control select { padding-inline:10px 29px }
+}
 .invitees { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:22px }
 .invitees label,.invitees>div { display:grid; justify-items:center; gap:10px; font-weight:650; font-size:14px; cursor:pointer; position:relative }
 .invitees img { width:clamp(51px,5.25vw,68px); height:auto; aspect-ratio:1; border:3px solid white; outline:2px solid transparent }

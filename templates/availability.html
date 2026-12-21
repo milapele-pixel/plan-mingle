@@ -15,13 +15,24 @@
   ev-shade-{{ (4 * count / event.participant_count)|round(0,'ceil')|int }}
 {%- endmacro %}
 {% macro heatmap() %}
-  {{ day_picker('Diena') }}
+  {% if event.duration is not none %}{{ day_picker('Diena') }}{% endif %}
   <div class="ev-key">
     <span>Pieejamas</span>
     {% for count in range(event.participant_count + 1) %}
       <span class="ev-key-value"><i class="{{ shade(count) }}"></i>{{ count }}</span>
     {% endfor %}
   </div>
+  {% if event.duration is none %}
+  <div class="ev-dates">
+    {% for day in event.days %}
+    {% set count = event.heatmap.get(day, 0) %}
+    <div class="ev-heat {{ shade(count) }}">
+      <strong>{{ short_date(day) }}</strong>
+      <span>{{ icon('person') }} {{ count }} no {{ event.participant_count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
   {% for day in event.days %}
   <fieldset data-date="{{ day }}">
     <legend class="ev-sr">{{ date_label(day) }}</legend>
@@ -37,13 +48,25 @@
     </div>
   </fieldset>
   {% endfor %}
+  {% endif %}
 {% endmacro %}
 
 {% macro availability() %}
 <details class="ev-box" id="availability" {% if not event.submitted %}open{% endif %}>
   <summary>{{ 'Mana pieejamība · labot' if event.submitted else 'Kad tu tiec?' }}</summary>
-  <form method="post" action="{{ path }}/availability" data-days>
+  <form method="post" action="{{ path }}/availability" data-days {% if event.duration is none %}data-all-day{% endif %}>
     {{ token() }}
+    {% if event.duration is none %}
+    <p>Atzīmē datumus, kuros tiec visu dienu pēc Rīgas laika.</p>
+    <div class="ev-dates">
+      {% for day in event.days %}
+      <label class="slot">
+        <input type="checkbox" name="slots" value="{{ day }}" aria-label="{{ date_label(day) }}" {% if day in event.slots %}checked{% endif %}>
+        <span>{{ short_date(day) }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% else %}
     <p>Atzīmē brīvās stundas ar pieskārienu vai velkot. Nospied vēlreiz, lai atceltu. Izmanto Rīgas laiku.</p>
     {{ day_picker('Diena') }}
     {# Katras stundas vērtībā iekļaujam arī datumu. #}
@@ -61,6 +84,7 @@
       </div>
     </fieldset>
     {% endfor %}
+    {% endif %}
     {# Arī tukša izvēle ir iesniegta atbilde. #}
     <p>Ja netiec nevienā dienā, saglabā tukšu izvēli.</p>
     <div class="ev-line"><button class="ev-action">Saglabāt pieejamību</button>
@@ -69,7 +93,7 @@
 </details>
 {% if event.is_organizer and not event.complete %}
 <section class="ev-box">
-  <h2>Labākie laiki · {{ event.duration }} h</h2>
+  <h2>{{ 'Labākie datumi' if event.duration is none else 'Labākie laiki' }} · {{ duration_label(event.duration) }}</h2>
   {% if waiting %}<p>Vēl neatbildēja — {{ waiting|join(', ') }}</p>{% endif %}
   <div class="ev-times">
     {% for option in event.best_times %}
@@ -81,7 +105,7 @@
       <small>{{ option.count }} no {{ event.participant_count }} tiek</small>
     </div>
     {% else %}
-    <p>{{ 'Vēl nav atbilžu.' if waiting|length == event.participant_count else 'Nav pietiekami gara brīva intervāla.' }}</p>
+    <p>{{ 'Vēl nav atbilžu.' if waiting|length == event.participant_count else 'Neviena netiek visu dienu.' if event.duration is none else 'Nav pietiekami gara brīva intervāla.' }}</p>
     {% endfor %}
   </div>
 </section>

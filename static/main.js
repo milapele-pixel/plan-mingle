@@ -62,6 +62,7 @@ if (copy) {
 // Slēpjam citu dienu laukus, bet atstājam to vērtības nosūtāmajā formā.
 for (const group of document.querySelectorAll("[data-days]")) {
   const picker = group.querySelector("[data-day]");
+  if (!picker) continue;
   function showDay() {
     for (const day of group.querySelectorAll("[data-date]")) {
       day.hidden = day.dataset.date !== picker.value;
@@ -76,7 +77,8 @@ const availability = document.querySelector("form[data-days]");
 function countSlots() {
   const count = availability.querySelectorAll("input[name=slots]:checked").length;
   availability.querySelector("[data-count]").textContent =
-    count ? "Izvēlēts " + count + " h" : "Netieku";
+    !count ? "Netieku" : availability.hasAttribute("data-all-day")
+      ? "Datumi: " + count : "Izvēlēts " + count + " h";
 }
 if (availability) {
   availability.addEventListener("change", countSlots);
@@ -268,6 +270,13 @@ if (planner) {
   const chosen = () => members.filter(input => input.checked);
   setupCalendar(planner);
 
+  // Atspējojot lauku, saglabājam iepriekš izvēlēto stundu skaitu.
+  function syncDuration() {
+    fields.duration.disabled = fields.all_day.checked;
+  }
+  fields.all_day.addEventListener("change", syncDuration);
+  syncDuration();
+
   // Priekšskatījumā ieliekam tikai tekstu un attēlus, neveidojam jaunas ievades.
   function previewPlan() {
     const summary = stages[2];
@@ -275,7 +284,7 @@ if (planner) {
     summary.querySelector("[data-city]").textContent = fields.city.value;
     summary.querySelector("[data-category]").textContent = planner.querySelector(".kinds input:checked+span").textContent;
     summary.querySelector("[data-range]").textContent = displayRange(fields.start_date.value, fields.end_date.value);
-    summary.querySelector("[data-duration]").textContent = fields.duration.selectedOptions[0].textContent;
+    summary.querySelector("[data-duration]").textContent = fields.all_day.checked ? "Visa diena" : fields.duration.selectedOptions[0].textContent;
     summary.querySelector("[data-budget-text]").textContent = fields.budget.value ? fields.budget.value + " €" : "Nav norādīts";
     const guests = summary.querySelector("[data-guests]");
     guests.replaceChildren();

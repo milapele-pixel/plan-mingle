@@ -44,7 +44,8 @@ CREATE TABLE events (
     city text NOT NULL,
     start_date date NOT NULL,
     end_date date NOT NULL CHECK (end_date BETWEEN start_date AND start_date + 30),
-    duration integer NOT NULL CHECK (duration BETWEEN 1 AND 15),
+    -- NULL apzīmē vienu pilnu Rīgas kalendāra dienu.
+    duration integer CHECK (duration BETWEEN 1 AND 15),
     budget numeric(10,2) CHECK (budget >= 0),
     category text NOT NULL CHECK (category IN ('activity','food','both')),
     status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','confirmed')),
@@ -65,7 +66,7 @@ CREATE TABLE event_participants (
 CREATE TABLE availability (
     event_id integer,
     user_id integer,
-    slot timestamp CHECK (extract(hour FROM slot) BETWEEN 8 AND 22
+    slot timestamp CHECK ((extract(hour FROM slot) BETWEEN 8 AND 22 OR extract(hour FROM slot) = 0)
                           AND date_trunc('hour',slot) = slot),
     PRIMARY KEY (event_id,user_id,slot),
     FOREIGN KEY (event_id,user_id) REFERENCES event_participants

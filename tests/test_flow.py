@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import token_hex
 from contextlib import contextmanager
 from unittest.mock import patch
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import psycopg
 from psycopg import sql
@@ -15,10 +15,19 @@ from psycopg.rows import dict_row
 
 import database
 from app import app, calendar_url
-from mcp_server import get_event_status, get_voting_results
+from mcp_server import find_best_dates, get_event_status, get_voting_results
 
 
 class CalendarTests(unittest.TestCase):
+    def test_calendar_day(self):
+        # Rīgā šajās dienās ir 23 un 25 stundas. Google saņem tikai datumus.
+        for day, expected in (("2027-03-28", "20270328/20270329"),
+                              ("2027-10-31", "20271031/20271101"),
+                              ("2027-12-31", "20271231/20280101")):
+            event = dict(status="confirmed", duration=None, title="Tests", city="Rīga",
+                         description="", ideas=[], activity_id=None, food_id=None, start_at=day)
+            self.assertEqual(parse_qs(urlparse(calendar_url(event)).query)["dates"], [expected])
+
     def test_riga_time(self):
         # Plkst. 12 Rīgā vasarā atbilst 09 UTC, ziemā 10 UTC.
         event = dict(status="confirmed", duration=1, title="Tests", city="Rīga",
@@ -132,6 +141,44 @@ class FlowTests(unittest.TestCase):
         self.send("/join", 400, token=token, **(account | dict(nickname="Ozols")))
         self.send("/login", **account)
         self.assertEqual(len(database.users()), 3)
+
+    def test_all_day(self):
+        self.sign_in(1)
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        self.send("/ideas/save", **idea)
+        day = "2027-03-28"
+        plan = dict(**idea, participant_ids=["4"], start_date=day, end_date="2027-03-29")
+        self.send("/events/new", 400, **plan)
+        self.send("/events/new", 400, all_day="x", duration=3, **plan)
+        # Neaktīvu ilguma izvēlni pārlūks neiesniedz.
+        path = self.send("/events/new", all_day="1", **plan).headers["location"]
+        eid = int(path.split("/")[-1])
+        event = database.event(1, eid)
+        self.assertIsNone(event["duration"])
+        copy = event["ideas"][0]["id"]
+        self.assertIn("Visa diena", self.client.get(path).text)
+        for bad in ("2027-03-30", day + "T08:00"):
+            self.send(path + "/availability", 400, slots=[bad])
+        self.send(path + "/availability", slots=[day, day, "2027-03-29"])
+        self.send(path + "/vote", idea_id=copy, liked="1")
+        self.sign_in(4)
+        self.send(path + "/availability")
+        self.assertEqual(get_event_status(eid)["waiting"], [])
+        self.send(path + "/availability", slots=[day])
+        self.send(path + "/vote", idea_id=copy, liked="1")
+        self.sign_in(1)
+        row = database.event(1, eid)
+        self.assertEqual(row["heatmap"], {day: 2, "2027-03-29": 1})
+        result = find_best_dates(eid)
+        self.assertTrue(result["all_day"])
+        self.assertEqual(len(result["intervals"]), 1)
+        best = result["intervals"][0]
+        self.assertEqual((best["start_at"], best["end_at"], best["count"]), (day, "2027-03-29", 2))
+        self.send(path + "/confirm", 400, start_at=day + "T12:00", activity_id=copy)
+        self.send(path + "/confirm", start_at=day, activity_id=copy)
+        self.assertEqual(database.event(1, eid)["start_at"], day)
+        self.assertIn("20270328%2F20270329", self.client.get(path).text)
+        self.assertIn("Visa diena", self.client.get("/events").text)
 
     def test_plan_and_vote(self):
         self.sign_in(1)

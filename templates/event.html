@@ -15,7 +15,7 @@
   <span class="ev-date">{{ value[8:10]|int }}<small>{{ short_months[value[5:7]|int - 1] }}</small></span>
 {%- endmacro %}
 {% macro interval(start) -%}
-  {{ start[11:13] }}.00–{{ '%02d'|format(start[11:13]|int + event.duration) }}.00
+  {% if event.duration is none %}Visa diena{% else %}{{ start[11:13] }}.00–{{ '%02d'|format(start[11:13]|int + event.duration) }}.00{% endif %}
 {%- endmacro %}
 {% macro price(value) -%}
   {{ (value|int ~ ' €') if value is not none and value|int == value else money(value) }}
@@ -97,12 +97,12 @@
     {% if not event.complete %}
     <div class="ev-head">
       <h1>{{ event.title }}</h1>
-      <p>{{ date_range(event.start_date, event.end_date) }} · {{ event.duration }} h · {{ event.city }}{% if event.budget is not none %} · {{ price(event.budget) }} personai{% endif %}</p>
+      <p>{{ date_range(event.start_date, event.end_date) }} · {{ duration_label(event.duration) }} · {{ event.city }}{% if event.budget is not none %} · {{ price(event.budget) }} personai{% endif %}</p>
       {% if event.description %}<p>{{ event.description }}</p>{% endif %}
     </div>
     {% else %}
     <div class="ev-line ev-head" id="results">
-      <h1>Rezultāti</h1>
+      <h1>Rezultāti{% if event.duration is none %} · Visa diena{% endif %}</h1>
       <strong class="ev-answered">{{ faces(answered) }} Atbildējušas {{ answered|length }} no {{ event.participant_count }}</strong>
     </div>
     {% include 'confirm.html' %}
@@ -131,7 +131,7 @@
         {% if event.is_organizer %}
         <details class="ev-box ev-map" data-days {% if not event.complete %}open{% endif %}>
           <summary>Pieejamības siltumkarte</summary>
-          <p>Jo tumšāks tonis, jo vairāk dalībnieču tiek šajā stundā.</p>
+          <p>Jo tumšāks tonis, jo vairāk dalībnieču tiek šajā {{ 'dienā' if event.duration is none else 'stundā' }}.</p>
           {{ heatmap() }}
         </details>
         {% endif %}

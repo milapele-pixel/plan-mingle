@@ -168,7 +168,8 @@ def create_event(user_id, data):
 # Kopīgs pasākumu un atbilžu skaita vaicājums sarakstam un detaļām.
 EVENTS = """
     SELECT e.*, e.created_by=p.user_id AS is_organizer, p.submitted_at IS NOT NULL AS submitted,
-        coalesce(e.start_at + e.duration * interval '1 hour' <= now() AT TIME ZONE 'Europe/Riga',false) AS past,
+        coalesce(e.start_at + coalesce(e.duration * interval '1 hour', interval '1 day')
+                 <= now() AT TIME ZONE 'Europe/Riga',false) AS past,
         (SELECT count(*) FROM event_participants WHERE event_id=e.id) AS participant_count,
         (SELECT count(*) FROM event_ideas WHERE event_id=e.id) AS idea_count,
         (SELECT count(*) FROM votes WHERE event_id=e.id AND user_id=p.user_id) AS voted_count,
@@ -181,7 +182,7 @@ EVENTS = """
 def summary(row):
     row["complete"] = row["vote_count"] == row["participant_count"] * row["idea_count"]
     if row["start_at"]:
-        row["start_at"] = row["start_at"].isoformat(timespec="minutes")
+        row["start_at"] = matching.slot_key(row["start_at"], row["duration"])
     return row
 
 
@@ -240,7 +241,7 @@ def detail(db, user_id, event_id, public=False):
         LEFT JOIN votes v ON v.idea_id=i.id AND v.user_id=%s WHERE i.event_id=%s ORDER BY i.id
     """, (voter, event_id)).fetchall()
     row["participants"] = participants
-    row["slots"] = [c["slot"].isoformat(timespec="minutes") for c in cells if c["user_id"] == user_id]
+    row["slots"] = [matching.slot_key(c["slot"], row["duration"]) for c in cells if c["user_id"] == user_id]
     row.update(matching.schedule(row, participants, cells))
     # Balsu summas saglabājam tikai pabeigtajā topā.
     row["results"] = matching.ranking(choices, len(participants)) if row["complete"] else []

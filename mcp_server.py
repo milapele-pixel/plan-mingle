@@ -1,7 +1,7 @@
 """Trīs publiski, tikai lasoši demonstrācijas rīki."""
 
 import os
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -34,6 +34,7 @@ def load(event):
 def progress(row):
     # Atgriežam kopskaitu, neizpaužot atsevišķas balsis.
     return dict(id=row["id"], title=row["title"], status=row["status"], complete=row["complete"],
+                all_day=row["duration"] is None, start_at=row["start_at"],
                 votes=row["vote_count"], expected_votes=row["participant_count"] * row["idea_count"])
 
 
@@ -50,16 +51,21 @@ def get_event_status(event: str | int) -> dict:
 
 @mcp.tool(annotations=read_only)
 def find_best_dates(event: str | int) -> dict:
-    """Pēc pasākuma ID vai nosaukuma atrodi kopīgo laiku visam ilgumam vai labākos daļējos intervālus."""
+    """Pēc ID vai nosaukuma atrodi kopīgos vai labākos daļējos intervālus. Visai dienai end_at ir nākamais datums, ko neieskaita."""
     row = load(event)
     if "error" in row:
         return row
     # Visa intervāla sākumu un beigas norādām pēc Rīgas laika.
     intervals = []
     for window in row["best_times"]:
-        end = datetime.fromisoformat(window["start_at"]) + timedelta(hours=row["duration"])
-        intervals.append(dict(window, end_at=end.isoformat(timespec="minutes")))
+        if row["duration"] is None:
+            end_at = (date.fromisoformat(window["start_at"]) + timedelta(days=1)).isoformat()
+        else:
+            end = datetime.fromisoformat(window["start_at"]) + timedelta(hours=row["duration"])
+            end_at = end.isoformat(timespec="minutes")
+        intervals.append(dict(window, end_at=end_at))
     result = dict(id=row["id"], title=row["title"], duration_hours=row["duration"],
+                  all_day=row["duration"] is None,
                   timezone="Europe/Riga", invited=row["participant_count"], intervals=intervals,
                   waiting=[p["nickname"] for p in row["participants"] if not p["submitted"]])
     if not intervals:

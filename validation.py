@@ -100,12 +100,20 @@ def event(data):
         raise ValueError("Beigu datums nedrīkst būt pirms sākuma datuma.")
     if (end - start).days >= 31:
         raise ValueError("Izvēlies ne vairāk kā 31 dienu.")
-    try:
-        duration = int(str(data.get("duration")))
-    except ValueError:
-        duration = 0
-    if not 1 <= duration <= 15:
-        raise ValueError("Ilgumam jābūt no 1 līdz 15 veselām stundām.")
+    if data.get("all_day") == "1":
+        # Kalendāra dienas ilgums mainās, pārejot uz ziemas vai vasaras laiku.
+        duration = None
+        if end == date.max:
+            raise ValueError("Izvēlies agrāku datumu, lai varētu aprēķināt nākamo dienu.")
+    elif "all_day" not in data:
+        try:
+            duration = int(str(data.get("duration")))
+        except ValueError:
+            duration = 0
+        if not 1 <= duration <= 15:
+            raise ValueError("Ilgumam jābūt no 1 līdz 15 veselām stundām.")
+    else:
+        raise ValueError("Pārbaudi pasākuma ilguma izvēli.")
     return dict(**result, start_date=start, end_date=end, duration=duration,
                 description=field(data, "description", "Apraksts", 2000),
                 budget=money(data.get("budget")))
@@ -113,6 +121,15 @@ def event(data):
 
 # Visam intervālam jāiekļaujas vienā dienā pēc Rīgas laika.
 def slot(value, row, duration=1):
+    if row["duration"] is None:
+        # Visas dienas atzīmei pieņemam tikai datumu, datubāzē glabājam pusnakti.
+        try:
+            day = date.fromisoformat(str(value))
+            if day.isoformat() == value and row["start_date"] <= day <= row["end_date"]:
+                return datetime.combine(day, datetime.min.time())
+        except ValueError:
+            pass
+        raise ValueError("Izvēlies datumu pasākuma robežās bez pulksteņa laika.")
     try:
         moment = datetime.strptime(str(value), "%Y-%m-%dT%H:00")
         if (row["start_date"] <= moment.date() <= row["end_date"]
