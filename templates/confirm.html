@@ -15,6 +15,7 @@
         <h2>{{ 'Piemērotākie datumi' if event.duration is none else 'Piemērotākie laiki' }}</h2>
         {% if event.duration is not none %}<span>{{ icon('clock') }} {{ duration_label(event.duration) }}</span>{% endif %}
       </div>
+      {% if unavailable %}<p>{{ unavailable_label }} — {{ unavailable|join(', ') }}</p>{% endif %}
       {% set best = event.best_times|map(attribute='start_at')|list %}
       {% set selected = form.get('start_at') or best|first|default('') %}
       {% if event.best_times|length > 3 %}

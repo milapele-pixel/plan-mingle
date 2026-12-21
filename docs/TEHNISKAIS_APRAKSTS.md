@@ -78,9 +78,11 @@ Claude pēc jautājuma un rīku aprakstiem izvēlas rīku un izsauc to pa HTTP c
 
 | Rīks | Kad to izmanto | Ko atgriež |
 |---|---|---|
-| `get_event_status` | Lai uzzinātu, kuru atbildes vēl gaida | Pieejamību iesniegušo un vēl neatbildējušo segvārdus, saņemto balsu skaitu un kopējo vajadzīgo balsu skaitu |
+| `get_event_status` | Lai uzzinātu, kuras ir atbildējušas un kuras netiek nevienā laikā | Iesniegušo, tukšu izvēli iesniegušo un vēl neatbildējušo segvārdus, saņemto balsu skaitu un kopējo vajadzīgo balsu skaitu |
 | `find_best_dates` | Lai atrastu laiku visam pasākuma ilgumam | Labākos intervālus Rīgas laikā, pieejamo dalībnieču skaitu katrā intervālā un atsevišķus sarakstus ar tām, kuras netiek vai vēl nav atbildējušas |
 | `get_voting_results` | Lai salīdzinātu idejas | Līdz pilnam balsojumam tikai progresu, pēc tam vietas katrā izvēlētajā kategorijā, balsu skaitu un procentus |
+
+**Pieejamības piemērs.** Kamēr Anna nav atbildējusi, abi pieejamības rīki viņu rāda sarakstā `waiting`. Ja Anna iesniedz tukšu izvēli, `database.detail` redz iesniegšanas laiku un nevienu atzīmētu stundu vai dienu. Anna ir atbildējusi (`submitted`) un netiek nevienā laikā (`unavailable`). Abi rīki to paskaidro laukā `availability_message`. Ja Anna atzīmē tikai pēcpusdienu, viņa vairs nav sarakstā `unavailable`. Rīta intervāla sarakstā `missing` viņa joprojām būs, jo tajā iekļauj visas atbildējušās, kuras netiek uz visu konkrēto intervālu.
 
 **Balsošanas piemērs.** Četrām dalībniecēm un 12 idejām vajag 48 balsis (`expected_votes`). Ja saņemtas 36 (`votes`), vēl trūkst 12. Kad savāktas visas balsis, `complete` ir `true` un tops ir redzams. Līdz organizatores apstiprinājumam pasākuma statuss paliek `open` un balsis var labot. Pēc apstiprinājuma statuss ir `confirmed`.
 

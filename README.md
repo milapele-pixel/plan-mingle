@@ -39,7 +39,7 @@ Atver [lokālo lapu](http://127.0.0.1:8000), ievadi profila vārdu un paroli (s�
 ## Pārbaudes
 
 - Aprēķini, ievade, attēlu formāti un Rīgas laika maiņa — `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
-- Pilnam scenārijam ar lokālo PostgreSQL pirms tās pašas komandas iestati `$env:RUN_LOCAL_DB_TESTS="1"`. Vajadzīgi abi lokālie pieslēgumi un pirmā un ceturtā profila PIN mainīgie. Tests izveido atsevišķu pagaidu shēmu un pēc pārbaudes to noņem.
+- Pilnam scenārijam ar lokālo PostgreSQL pirms tās pašas komandas iestati `$env:RUN_LOCAL_DB_TESTS="1"`. Vajadzīgi abi lokālie pieslēgumi. Tests izveido atsevišķu pagaidu shēmu ar diviem izdomātiem profiliem un nejaušām parolēm. Pēc pārbaudes to noņem.
 - Kad serveris darbojas, otrā terminālī izpildi `.\.venv\Scripts\python.exe tests/check_mcp.py`. Pārbaude izmanto sākotnējo pasākumu nosaukumus un neesošu ID.
 
 ## Publicēšana

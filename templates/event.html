@@ -29,6 +29,16 @@
 {% macro portrait(p) -%}
   <img src="/static/avatars/{{ avatar_file(p) }}.svg" class="ev-avatar" alt="{{ p.nickname }}">
 {%- endmacro %}
+{# Tukša atbilde arī ir iesniegta. Par neiesniegtu atbildi laiku vēl nezinām. #}
+{% set unavailable_label = 'Netiek nevienā dienā' if event.duration is none else 'Netiek nevienā laikā' %}
+{% macro participant(p) %}
+  {{ portrait(p) }}
+  <div><strong>{{ p.nickname }}</strong>{% if p.id == event.created_by %} · Organizatore{% endif %}
+    {% if not p.submitted %}<p>Gaida pieejamību</p>
+    {% elif p.unavailable %}<p><strong>{{ unavailable_label }}</strong></p>
+    {% else %}<p>Pieejamība iesniegta</p>{% endif %}
+  </div>
+{% endmacro %}
 {% macro faces(people) %}
   <span class="ev-faces">{% for p in people %}{{ portrait(p) }}{% endfor %}</span>
 {% endmacro %}
@@ -39,6 +49,7 @@
 {% set choosing = event.is_organizer and event.complete and not closed %}
 {% set categories = [('activity','Aktivitātes'), ('food','Ēdināšana')] %}
 {% set answered = event.participants|selectattr('submitted')|list %}
+{% set unavailable = answered|selectattr('unavailable')|map(attribute='nickname')|list %}
 {% set waiting = event.participants|rejectattr('submitted')|map(attribute='nickname')|list %}
 <div class="ev">
   {% if closed %}
@@ -81,10 +92,7 @@
       <h2>Dalībnieces</h2>
       <div class="ev-final-people">
         {% for p in event.participants %}
-        <div>{{ portrait(p) }} <strong>{{ p.nickname }}</strong>
-          {% if p.id == event.created_by %}<small>Organizatore</small>{% endif %}
-          <span class="ev-tick">✓</span>
-        </div>
+        <div>{{ participant(p) }}</div>
         {% endfor %}
       </div>
     </section>
@@ -120,10 +128,7 @@
           <summary>Dalībnieces ({{ event.participant_count }})</summary>
           {% for p in event.participants %}
           <div class="ev-line ev-progress">
-            {{ portrait(p) }}
-            <div><strong>{{ p.nickname }}</strong>{% if p.id == event.created_by %} · Organizatore{% endif %}
-              <p>{{ 'Pieejamība iesniegta' if p.submitted else 'Gaida pieejamību' }}</p>
-            </div>
+            {{ participant(p) }}
             <small>Balsis {{ p.voted_count }}/{{ event.idea_count }}</small>
           </div>
           {% endfor %}

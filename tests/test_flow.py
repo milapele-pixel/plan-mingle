@@ -49,20 +49,23 @@ class FlowTests(unittest.TestCase):
 
     def setUp(self):
         self.client.cookies.clear()
-        # Testu atļaujam vienīgi lokālajai datubāzei ar demonstrācijas profiliem.
+        # Testu atļaujam vienīgi lokālajai datubāzei.
         url = os.environ["DATABASE_URL"]
         self.assertIn(urlparse(url).hostname, ("127.0.0.1", "localhost"))
         admin = os.environ["ADMIN_DATABASE_URL"]
         self.assertIn(urlparse(admin).hostname, ("127.0.0.1", "localhost"))
         schema = "test_" + token_hex(8)
-        # Esošo lomu izmantojam atkārtoti. Kopējam tikai divus testa profilus.
+        # Testa profili un to nejaušās paroles nav saistītas ar esošajiem lietotājiem.
+        self.passwords = {1: token_hex(12), 4: token_hex(12)}
         ddl = Path("schema.sql").read_text(encoding="utf-8").replace("CREATE ROLE planmingle_app NOLOGIN;", "")
         ddl = re.sub(r"\bplanmingle\b", schema, ddl)
         with psycopg.connect(admin) as db:
             db.execute(ddl)
             self.addCleanup(self.remove_schema, admin, schema)
-            db.execute(sql.SQL("INSERT INTO {}.users SELECT * FROM planmingle.users WHERE id IN (1,4)")
-                       .format(sql.Identifier(schema)))
+            for uid, name in ((1, "Ieva"), (4, "Liene")):
+                db.execute(sql.SQL("INSERT INTO {}.users (id,nickname,avatar,pin_hash) VALUES (%s,%s,%s,%s)")
+                           .format(sql.Identifier(schema)),
+                           (uid, name, str(uid), database.hasher.hash(self.passwords[uid])))
             db.execute(sql.SQL("ALTER TABLE {}.users ALTER COLUMN id RESTART WITH 5")
                        .format(sql.Identifier(schema)))
 
@@ -87,7 +90,7 @@ class FlowTests(unittest.TestCase):
 
     def sign_in(self, uid):
         nickname = next(p["nickname"] for p in database.users() if p["id"] == uid)
-        data = dict(csrf=self.token("/login"), nickname=nickname, password=os.environ[f"DEMO_PIN_{uid}"])
+        data = dict(csrf=self.token("/login"), nickname=nickname, password=self.passwords[uid])
         self.assertEqual(self.client.post("/login", data=data).status_code, 303)
         self.csrf = self.token("/profile")
 
@@ -121,7 +124,7 @@ class FlowTests(unittest.TestCase):
         self.send("/logout")
         self.csrf = self.token("/login")
         self.send("/login", 400, nickname="Zīle", password=token_hex(12))
-        result = self.send("/login", nickname="ZĪLE", password=os.environ["DEMO_PIN_1"],
+        result = self.send("/login", nickname="ZĪLE", password=self.passwords[1],
                            next_event="2")
         self.assertEqual(result.headers["location"], "/events/2")
 
@@ -167,7 +170,9 @@ class FlowTests(unittest.TestCase):
         self.sign_in(4)
         self.send(path + "/availability")
         self.assertEqual(get_event_status(eid)["waiting"], [])
+        self.assertEqual(find_best_dates(eid)["unavailable"], [event["participants"][1]["nickname"]])
         self.send(path + "/availability", slots=[day])
+        self.assertEqual(get_event_status(eid)["unavailable"], [])
         self.send(path + "/vote", idea_id=copy, liked="1")
         self.sign_in(1)
         row = database.event(1, eid)
@@ -182,6 +187,39 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(database.event(1, eid)["start_at"], day)
         self.assertIn("20270328%2F20270329", self.client.get(path).text)
         self.assertIn("Visa diena", self.client.get("/events").text)
+
+    def test_availability_status(self):
+        self.sign_in(1)
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        self.send("/ideas/save", **idea)
+        path = self.send("/events/new", **idea, duration=2, start_date="2027-01-02",
+                         end_date="2027-01-02", participant_ids=["4"]).headers["location"]
+        eid = int(path.split("/")[-1])
+        self.send(path + "/availability", slots=["2027-01-02T10:00", "2027-01-02T11:00"])
+        first, second = [p["nickname"] for p in database.event(1, eid)["participants"]]
+
+        # Vēl neatbildējusī nav ne unavailable, ne konkrētā intervāla missing.
+        for result in (get_event_status(eid), find_best_dates(eid)):
+            self.assertEqual(result["waiting"], [second])
+            self.assertEqual(result["unavailable"], [])
+        self.assertEqual(find_best_dates(eid)["intervals"][0]["missing"], [])
+        self.sign_in(4)
+        self.send(path + "/availability")
+        status = get_event_status(eid)
+        dates = find_best_dates(eid)
+        self.assertEqual(status["submitted"], [first, second])
+        for result in (status, dates):
+            self.assertEqual(result["waiting"], [])
+            self.assertEqual(result["unavailable"], [second])
+            self.assertIn(second, result["availability_message"])
+        self.assertEqual(dates["intervals"][0]["missing"], [second])
+
+        # Divi atšķirīgi divu stundu intervāli, katrā tiek viena dalībniece.
+        self.send(path + "/availability", slots=["2027-01-02T14:00", "2027-01-02T15:00"])
+        dates = find_best_dates(eid)
+        self.assertEqual(dates["unavailable"], [])
+        self.assertEqual(get_event_status(eid)["unavailable"], [])
+        self.assertEqual([i["missing"] for i in dates["intervals"]], [[second], [first]])
 
     def test_month_exceptions(self):
         self.sign_in(1)

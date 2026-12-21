@@ -38,20 +38,37 @@ def progress(row):
                 votes=row["vote_count"], expected_votes=row["participant_count"] * row["idea_count"])
 
 
+def availability_summary(people):
+    unavailable = [p["nickname"] for p in people if p["unavailable"]]
+    waiting = [p["nickname"] for p in people if not p["submitted"]]
+    if unavailable:
+        message = f"Nevienā piedāvātajā laikā netiek {', '.join(unavailable)}. Iesniegta tukša izvēle."
+    else:
+        message = "Neviena dalībniece nav iesniegusi tukšu izvēli."
+    return dict(unavailable=unavailable, waiting=waiting, availability_message=message)
+
+
 @mcp.tool(annotations=read_only)
 def get_event_status(event: str | int) -> dict:
-    """Pēc pasākuma ID vai nosaukuma noskaidro, kas iesniedza pieejamību, kas vēl gaidāms un cik balsu saņemts."""
+    """Pēc pasākuma ID vai nosaukuma noskaidro pieejamības un balsošanas statusu.
+    Nosauc arī tās, kuras netiek nevienā laikā (unavailable). Viņas iesniedza tukšu
+    izvēli un ir iekļautas submitted. Par vēl neatbildējušajām (waiting) pieejamība nav zināma.
+    """
     row = load(event)
     if "error" in row:
         return row
     people = row["participants"]
     return dict(**progress(row), submitted=[p["nickname"] for p in people if p["submitted"]],
-                waiting=[p["nickname"] for p in people if not p["submitted"]])
+                **availability_summary(people))
 
 
 @mcp.tool(annotations=read_only)
 def find_best_dates(event: str | int) -> dict:
-    """Pēc ID vai nosaukuma atrodi kopīgos vai labākos daļējos intervālus. Visai dienai end_at ir nākamais datums, ko neieskaita."""
+    """Pēc ID vai nosaukuma atrodi kopīgos vai labākos daļējos intervālus.
+    Nosauc, kas netiek nevienā laikā (unavailable) un kas vēl nav atbildējusi (waiting).
+    Katra intervāla missing rāda, kuras atbildējušās netiek uz visu šo intervālu.
+    Visai dienai end_at ir nākamais datums, ko neieskaita.
+    """
     row = load(event)
     if "error" in row:
         return row
@@ -67,7 +84,8 @@ def find_best_dates(event: str | int) -> dict:
     result = dict(id=row["id"], title=row["title"], duration_hours=row["duration"],
                   all_day=row["duration"] is None,
                   timezone="Europe/Riga", invited=row["participant_count"], intervals=intervals,
-                  waiting=[p["nickname"] for p in row["participants"] if not p["submitted"]])
+                  missing_meaning="Atbildējušās, kuras netiek uz visu konkrēto intervālu. Daļa var tikt citā laikā.",
+                  **availability_summary(row["participants"]))
     if not intervals:
         result["message"] = "Piemērots laiks nav atrasts."
     return result

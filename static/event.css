@@ -49,7 +49,7 @@
 .ev-preview .ev-date,.ev-card:has(:checked) .ev-date { background:var(--blue); color:white }
 .ev-alternative { font-size:14px; color:var(--blue) }
 .ev-alternative .ev-times { margin-top:10px; color:var(--ink) }
-.ev-people,.ev-final-people { display:flex; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:10px }
+.ev-people { display:flex; align-items:flex-start; flex-wrap:wrap; justify-content:space-between; gap:10px }
 .ev-people>div { display:grid; justify-items:center; font-size:14px; font-weight:600; gap:6px }
 .ev-away { opacity:.5 }
 .ev-box [data-fit] { margin-top:24px }
@@ -86,10 +86,9 @@
   height:15px; border-radius:50%; font-size:10px; margin-right:4px; vertical-align:middle }
 .ev-guests { overflow:hidden; padding:0 22px 10px }
 .ev-cover { display:block; width:calc(100% + 44px); aspect-ratio:4/3; margin:0 -22px 20px }
-.ev-final-people { display:block; margin-top:6px }
+.ev-final-people { margin-top:6px }
 .ev-final-people>div { display:flex; align-items:center; gap:12px; padding:12px 0 }
 .ev-final-people>div+div { border-top:1px solid var(--line) }
-.ev-final-people .ev-tick { margin-left:auto; color:#068261 }
 .ev-item { padding:14px; gap:18px; margin-top:14px }
 .ev-item>div>small { color:var(--blue); font-weight:700; font-size:14px }
 .ev-item h3 { margin:7px 0 }
@@ -167,7 +166,7 @@
 /* Telefonā rezultātu formas cilnes pārslēdz vienu un to pašu izvēli. */
 @media (max-width:800px) {
   .ev-head { margin-bottom:19px }
-  .ev-head .ev-action,.ev-answered,.ev-cover,.ev-final-people .ev-tick,.ev-final-people small { display:none }
+  .ev-head .ev-action,.ev-answered,.ev-cover { display:none }
   .ev h2 { font-size:19px }
   .ev h3 { font-size:17px }
   .ev-columns,.ev-ranking:only-child { display:block }
@@ -225,9 +224,6 @@
   .ev-jump { width:40px; height:42px }
   .ev-sum { padding:0 3px 14px; border:0; border-bottom:1px solid var(--line); margin:14px 0 }
   .ev-guests { background:none; padding:0; margin:15px 0 21px }
-  .ev-final-people { display:flex; gap:9px; margin-top:13px }
-  .ev-final-people>div { padding:0; flex-direction:column; gap:7px; font-size:14px }
-  .ev-final-people>div+div { border:0 }
   .ev-more { margin-top:17px }
   .ev form[data-days] .ev-line { flex-direction:column-reverse }
 }

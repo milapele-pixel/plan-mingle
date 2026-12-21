@@ -128,7 +128,8 @@
 {% if event.is_organizer and not event.complete %}
 <section class="ev-box">
   <h2>{{ 'Labākie datumi' if event.duration is none else 'Labākie laiki' }} · {{ duration_label(event.duration) }}</h2>
-  {% if waiting %}<p>Vēl neatbildēja — {{ waiting|join(', ') }}</p>{% endif %}
+  {% if waiting %}<p>Gaida pieejamību — {{ waiting|join(', ') }}</p>{% endif %}
+  {% if unavailable %}<p>{{ unavailable_label }} — {{ unavailable|join(', ') }}</p>{% endif %}
   {% if event.best_times|length > 3 %}
     <button class="ev-link" type="button" data-more-times aria-expanded="false">Rādīt visus variantus ({{ event.best_times|length }})</button>
   {% endif %}

@@ -235,6 +235,10 @@ def detail(db, user_id, event_id, public=False):
     """, (event_id,)).fetchall()
     cells = db.execute("SELECT user_id,slot FROM availability WHERE event_id=%s ORDER BY slot",
                        (event_id,)).fetchall()
+    # Tikai iesniegta tukša izvēle nozīmē “netieku nevienā laikā”.
+    marked = {cell["user_id"] for cell in cells}
+    for p in participants:
+        p["unavailable"] = p["submitted"] and p["id"] not in marked
     # Publiskajā MCP pieprasījumā nepievienojam nevienas dalībnieces personisko balsi.
     voter = None if public else user_id
     choices = db.execute("""

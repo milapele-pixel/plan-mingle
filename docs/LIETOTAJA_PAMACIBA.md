@@ -50,13 +50,19 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 4. Ja pasākuma ilgums norādīts stundās, zem kalendāra pārbaudi aktīvo datumu un izvēlies **Noteiktās stundās**. Atzīmē brīvās stundas ar pieskārienu vai velkot. Piemēram, lai norādītu laiku no 18.00 līdz 21.00, atzīmē **18–19**, **19–20** un **20–21**. Visas stundas rāda pēc Rīgas laika.
 5. Lai atkārtotu izvēli, laukā **Piemērot izvēli** norādi **Darbdienām**, **Brīvdienām** vai **Visām dienām** un spied **Piemērot**. Tas aizstāj arī iepriekš atzīmētos izņēmumus attiecīgajās dienās. Tāpēc vispirms atkārto stundas un pēc tam labo izņēmumus.
 6. Nospied datumu ar pulksteņa simbolu, lai pārskatītu tā stundas. Vari mainīt atsevišķas stundas vai spiest **Visu dienu** vai **Netieku**. Lai sāktu no jauna visā intervālā, spied **Notīrīt visu**.
-7. Spied **Saglabāt pieejamību**. Neatzīmētās dienas tagad nozīmē “Netieku”. Ja netiec nevienā dienā, saglabā tukšu izvēli. Organizatore redzēs, ka esi atbildējusi. Lai ko mainītu, atver **Mana pieejamība · labot** un saglabā vēlreiz.
+7. Spied **Saglabāt pieejamību**. Neatzīmētās dienas tagad nozīmē “Netieku”. Ja netiec nevienā dienā, saglabā tukšu izvēli. Tā ir iesniegta atbilde, un vari turpināt balsošanu. Lai ko mainītu, atver **Mana pieejamība · labot** un saglabā vēlreiz.
 
 ## Balsošana
 
 1. Uzreiz pēc pieejamības saglabāšanas balso par katru ideju, arī savējo. Poga **Gribu** vai **Negribu** saglabā balsi un atver nākamo ideju. Pārējās dalībnieces nav jāgaida.
 2. Lai mainītu atbildi, atver **Labot iepriekšējo balsi**, izvēlies ideju un balso vēlreiz. Balss aizstāj iepriekšējo. Pēc gala plāna apstiprināšanas labojumi vairs nav iespējami.
-3. Sadaļā **Dalībnieces** blakus katram vārdam pārbaudi, vai pieejamība ir iesniegta un cik balsojumu ir pabeigti. Atsevišķas citu dalībnieču balsis nav redzamas.
+3. Sadaļā **Dalībnieces** pie katra vārda redzēsi pieejamības atbildi un nodoto balsu skaitu. Atsevišķas citu dalībnieču balsis nav redzamas.
+
+| Pieejamības atbilde | Ko tā nozīmē |
+| --- | --- |
+| **Gaida pieejamību** | Dalībniece vēl nav atbildējusi. Mēs vēl nezinām, kad viņa tiek. |
+| **Netiek nevienā laikā** vai **Netiek nevienā dienā** | Dalībniece saglabāja tukšu izvēli. Viņa jau ir atbildējusi. Otrais uzraksts attiecas uz visas dienas pasākumu. |
+| **Pieejamība iesniegta** | Dalībniece atzīmēja vismaz vienu stundu vai datumu. Pārbaudi, vai viņa tiek uz visu pasākumu. |
 
 ## Kā organizatorei salīdzināt laikus
 
@@ -84,9 +90,13 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 
 | Pārbaudāmā informācija | Piemērots rīks |
 | --- | --- |
-| Dalībnieces, kas vēl nav iesniegušas pieejamību | `get_event_status` |
+| Kuras dalībnieces vēl nav atbildējušas un kuras netiek nevienā laikā | `get_event_status` |
 | Laiks, kad dalībnieces var satikties uz visu pasākuma ilgumu | `find_best_dates` |
 | Aktivitāšu un ēdināšanas vietu tops | `get_voting_results` |
+
+Rīku `get_event_status` un `find_best_dates` atbildēs `waiting` rāda, kuras dalībnieces vēl nav atbildējušas. Sarakstā `unavailable` ir tās, kuras iesniegušas tukšu izvēli. Viņas ir arī starp atbildējušajām (`submitted`) rīka `get_event_status` atbildē.
+
+Pie katra `find_best_dates` ieteikuma `missing` atbilst uzrakstam **Netiek** pie konkrētā laika vai datuma. Piemēram, ja Anna atzīmēja tikai rītu, viņa būs vakara intervāla sarakstā `missing`, bet nebūs sarakstā `unavailable`. Dalībnieces, kuras vēl nav atbildējušas, sarakstā `missing` neiekļauj.
 
 Rīka nosaukums Claude saskarnē var būt rakstīts vārdiem. Piemēram, **Fetched PlanMingle event status** atbilst `get_event_status`. Nospied **Used PlanMingle**, lai redzētu vairākus izsaukumus. Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb skaitli adresē aiz `/events/`.
 
