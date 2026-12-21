@@ -49,6 +49,13 @@ button:disabled { opacity:.35; cursor:default }
   .tools tr,.tools td,.tools th { display:block }
   .tools th { border:0; padding-bottom:0 }
 }
+/* Šaurā ekrānā tabulas tekstam atvēlam visu rindas platumu. */
+@media screen and (max-width:380px) {
+  .architecture { font-size:16px; line-height:1.28 }
+  .architecture tr,.architecture td,.architecture th { display:block }
+  .architecture th { border:0; padding:.32em 0 .1em }
+  .architecture td { padding:0 0 .32em }
+}
 @page { size: 320mm 180mm; margin:0 }
 @media print {
   html { scroll-snap-type:none }
@@ -77,20 +84,20 @@ button:disabled { opacity:.35; cursor:default }
 </section>
 <section class="dark">
   <h2>Kā top kopīgais plāns</h2>
-  <p><b>Organizatore</b> izvēlas pilsētu un uzaicina draudzenes. Lietotne atlasa atbilstošās idejas no viņu sarakstiem.</p>
-  <p><b>Katra dalībniece</b> atzīmē brīvās stundas un balso par katru ideju.</p>
-  <p><b>Pēc balsošanas</b> organizatore pārbauda izmaksas un apstiprina tikšanās laiku un vietas.</p>
+  <p><b>Grupā</b> katrai draudzenei ir profils un savs ideju saraksts. Ar vienreizēju saiti var uzaicināt jaunu dalībnieci.</p>
+  <p><b>Organizatore</b> izvēlas pilsētu, dalībnieces un ilgumu. Lietotne atlasa dalībnieču idejas pēc pilsētas un kategorijas.</p>
+  <p><b>Dalībnieces</b> mēneša kalendārā atzīmē brīvās stundas un balso. Ja izvēlēta “Visa diena”, pietiek atzīmēt datumus.</p>
 </section>
 <!-- Abiem datu piekļuves veidiem ir kopīgi aprēķini. -->
-<section>
+<section class="architecture">
   <h2>Viena datubāze lapai un Claude</h2>
   <table>
     <tr><th>Tīmekļa lapa</th><td>FastAPI saņem formas datus un pārbauda, vai dalībniece drīkst tos mainīt.</td></tr>
     <tr><th>Claude</th><td>MCP serveris atbild uz jautājumiem par saglabātajiem datiem.</td></tr>
     <tr><th>Python</th><td>Lapa un MCP rīki izmanto vienas un tās pašas funkcijas laiku un rezultātu aprēķinam.</td></tr>
-    <tr><th>PostgreSQL</th><td>Katru dalībnieces ierakstu ar pasākumu saista tā identifikators.</td></tr>
+    <tr><th>PostgreSQL</th><td>Tabula event_participants saista profilus ar pasākumiem. Katrs pasākums glabā savu ideju kopijas.</td></tr>
   </table>
-  <p>Izvietošanas plānā Render darbina lietotni, un Supabase glabā datus.</p>
+  <p>Izvietošanas plāns paredz vienu Render servisu un atsevišķu Supabase datubāzi.</p>
 </section>
 <section>
   <h2>Vai visas tiek uz trim stundām?</h2>
@@ -100,7 +107,7 @@ button:disabled { opacity:.35; cursor:default }
     <tr><th>Māra</th><td class="free">Tiek</td><td class="free">Tiek</td><td>Netiek</td></tr>
     <tr><th>Elza</th><td>Netiek</td><td class="free">Tiek</td><td class="free">Tiek</td></tr>
   </table>
-  <p>Katrā stundā tiek vismaz divas dalībnieces. <b>Visas trīs stundas brīvas ir tikai Annai.</b></p>
+  <p>Katrā stundā tiek vismaz divas dalībnieces. No 18.00 līdz 21.00 tiek <b>tikai Anna</b>. Ja citu iespēju nav, siltumkartē pie datuma redzams <b>1</b>.</p>
 </section>
 <section>
   <h2>Kā rēķināt atbalstu idejai?</h2>
@@ -112,16 +119,16 @@ button:disabled { opacity:.35; cursor:default }
 <section>
   <h2>Ko Claude var noskaidrot?</h2>
   <table class="tools">
-    <tr><th>get_event_status</th><td>Kuras dalībnieces vēl nav iesniegušas pieejamību?</td></tr>
-    <tr><th>find_best_dates</th><td>Kad varam satikties uz trim stundām?</td></tr>
-    <tr><th>get_voting_results</th><td>Kuras idejas ieguva visvairāk balsu?</td></tr>
+    <tr><th>get_event_status</th><td>Kuras dalībnieces vēl nav iesniegušas pieejamību “Meiteņu vakaram”?</td></tr>
+    <tr><th>find_best_dates</th><td>Kad “Meiteņu vakara” dalībnieces var tikties uz trim stundām?</td></tr>
+    <tr><th>get_voting_results</th><td>Kāds ir pasākuma “Sestdienas brančs” aktivitāšu un ēdināšanas vietu tops?</td></tr>
   </table>
-  <p>Demonstrācijā pēc pieejamības maiņas lapā atkārtošu pirmo jautājumu un salīdzināšu atbildes.</p>
+  <p>Pēc pieejamības maiņas lapā atkārtošu jautājumu par dalībnieču atbildēm un pārbaudīšu, vai Claude redz izmaiņas.</p>
 </section>
 <section class="dark">
   <h2>Kāpēc lēmumu pieņem organizatore?</h2>
   <p>Populārākā ideja var pārsniegt budžetu. Labākais laiks var derēt tikai daļai grupas.</p>
-  <p><b>Organizatore izvērtē abus nosacījumus.</b> Serveris pārbauda viņas tiesības un pēc apstiprināšanas slēdz balsošanu.</p>
+  <p><b>Organizatore izvērtē abus nosacījumus.</b> Serveris pārbauda viņas tiesības un pēc apstiprināšanas slēdz balsošanu. Dalībnieces var pievienot plānu Google kalendāram.</p>
   <p>Claude rīki drīkst tikai lasīt demonstrācijas datus. Tie neatklāj paroles un individuālās balsis.</p>
 </section>
 <nav aria-label="Slaidu pārslēgšana">
