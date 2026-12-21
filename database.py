@@ -2,6 +2,8 @@
 
 import os
 from contextlib import contextmanager
+from hashlib import sha256
+from secrets import token_urlsafe
 
 import psycopg
 from argon2 import PasswordHasher
@@ -21,20 +23,75 @@ def connection():
         yield db
 
 
-# Profila izvēlei vajadzīgs tikai segvārds, avatārs un ID.
+# Dalībnieču sarakstā neatklājam paroles jaucējvērtību.
 def users():
     with connection() as db:
         return db.execute("SELECT id,nickname,avatar FROM users ORDER BY id").fetchall()
 
 
-# Argon2 salīdzina ievadīto PIN ar glabāto jaucējvērtību.
-def authenticate(user_id, pin):
-    with connection() as db:
-        row = db.execute("SELECT pin_hash FROM users WHERE id=%s", (user_id,)).fetchone()
+hasher = PasswordHasher()
+# Arī nezināmam vārdam izpildām tikpat dārgu pārbaudi.
+dummy_hash = hasher.hash(token_urlsafe())
+
+
+def authenticate(nickname, password):
+    if not password or len(password) > 128:
+        return None
     try:
-        return bool(row and PasswordHasher().verify(row["pin_hash"], pin))
-    except VerificationError:
-        return False
+        name = validation.nickname(nickname)
+        with connection() as db:
+            row = db.execute("""
+                SELECT id,pin_hash FROM users
+                WHERE lower(nickname COLLATE "und-x-icu") = lower(%s::text COLLATE "und-x-icu")
+            """, (name,)).fetchone()
+        # Esošo profilu PIN turpina darboties kā parole.
+        hasher.verify(row["pin_hash"] if row else dummy_hash, password)
+        return row["id"] if row else None
+    except (ValueError, VerificationError):
+        return None
+
+
+def update_profile(uid, nickname, avatar):
+    name, icon = validation.profile(nickname, avatar)
+    try:
+        with connection() as db:
+            db.execute("UPDATE users SET nickname=%s, avatar=%s WHERE id=%s", (name, icon, uid))
+    except psycopg.errors.UniqueViolation:
+        raise ValueError("Šis vārds jau ir aizņemts. Izvēlies citu.") from None
+
+
+# Saglabājam tikai nejaušā uzaicinājuma koda jaucējvērtību.
+def create_invite(uid):
+    token = token_urlsafe(32)
+    with connection() as db:
+        db.execute("""
+            INSERT INTO invitations (inviter_id,token_hash,expires_at)
+            VALUES (%s,%s,now() + interval '24 hours')
+            ON CONFLICT (inviter_id) DO UPDATE
+            SET token_hash=excluded.token_hash, expires_at=excluded.expires_at
+        """, (uid, sha256(token.encode()).digest()))
+    return token
+
+
+def register(token, nickname, avatar, password):
+    name, icon = validation.profile(nickname, avatar)
+    if not password or not 10 <= len(password) <= 128 or password.isspace():
+        raise ValueError("Ievadi paroli ar 10 līdz 128 rakstzīmēm.")
+    try:
+        with connection() as db:
+            # Dzēšana un profila izveide notiek kopā. Kļūdas gadījumā saite paliek derīga.
+            invitation = db.execute("""
+                DELETE FROM invitations WHERE token_hash=%s AND expires_at > now()
+                RETURNING inviter_id
+            """, (sha256((token or "").encode()).digest(),)).fetchone()
+            if not invitation:
+                raise ValueError("Uzaicinājums vairs nav derīgs. Palūdz jaunu saiti.")
+            row = db.execute("""
+                INSERT INTO users (nickname,avatar,pin_hash) VALUES (%s,%s,%s) RETURNING id
+            """, (name, icon, hasher.hash(password))).fetchone()
+            return row["id"]
+    except psycopg.errors.UniqueViolation:
+        raise ValueError("Šis vārds jau ir aizņemts. Izvēlies citu.") from None
 
 
 # Meklēšana aprobežojas ar pašas lietotājas ierakstiem.

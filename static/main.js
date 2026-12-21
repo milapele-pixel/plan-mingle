@@ -8,65 +8,32 @@ for (const image of document.querySelectorAll("img[data-fallback], img[data-kind
   if (image.complete && !image.naturalWidth) fallback();
 }
 
-// Izvēloties profilu, pārejam uz PIN ievadi.
-const login = document.querySelector("#login");
-if (login) {
-  login.classList.add("js-login");
-  const pin = login.elements.pin;
-  const profiles = login.querySelectorAll("[name=user_id]");
-  const dots = login.querySelectorAll(".dots i");
-  let sending = false;
-  function chooseProfile(input) {
-    login.querySelector("#selected").replaceChildren(input.nextElementSibling.cloneNode());
-    login.querySelector("#unlock h2 span").textContent = input.parentElement.textContent.trim();
-    login.classList.add("pin-mode");
-    pin.focus({ preventScroll:true });
-  }
-  for (const profile of profiles) {
-    profile.addEventListener("change", () => chooseProfile(profile));
-    if (profile.checked) chooseProfile(profile);
-  }
+// Uzaicinājuma kods no saites fragmenta serverim nonāk tikai reģistrācijas formā.
+const joinForm = document.querySelector("#join");
+if (joinForm) {
+  const token = joinForm.elements.namedItem("token");
+  if (location.hash) token.value = location.hash.slice(1);
+  joinForm.hidden = !token.value;
+  document.querySelector("#missing-invite").hidden = !!token.value;
+}
 
-  // Atļaujam arī tastatūru un ielīmēšanu. Kad ir visi cipari, pārbaudām PIN serverī.
-  function showPin() {
-    pin.value = pin.value.replace(/\D/g, "").slice(0, 6);
-    dots.forEach((dot, i) => dot.classList.toggle("filled", i < pin.value.length));
-    if (pin.value.length === 6 && !sending) login.requestSubmit();
-  }
-  pin.addEventListener("input", showPin);
-  login.addEventListener("submit", event => {
-    if (sending || pin.value.length !== 6) event.preventDefault();
-    else sending = true;
-  });
-  for (const button of login.querySelectorAll("[data-digit]")) {
-    button.addEventListener("click", () => {
-      pin.value += button.dataset.digit;
-      showPin();
-    });
-  }
-  function erase() {
-    pin.value = pin.value.slice(0, -1);
-    showPin();
-  }
-  login.querySelector("[data-erase]").addEventListener("click", erase);
-  document.addEventListener("keydown", event => {
-    if (!login.classList.contains("pin-mode") || event.target === pin) return;
-    if (/^[0-9]$/.test(event.key)) {
-      pin.value += event.key;
-      showPin();
-    } else if (event.key === "Backspace") erase();
-  });
-
-  // Mainot profilu, iztīrām iepriekšējo ievadi.
-  for (const reset of login.querySelectorAll("[data-reset]")) {
-    reset.addEventListener("click", () => {
-      pin.value = "";
-      showPin();
-      for (const profile of profiles) profile.checked = false;
-      login.classList.remove("pin-mode");
-      profiles[0]?.focus({ preventScroll:true });
-    });
-  }
+const inviteLink = document.querySelector("#invite-link");
+if (inviteLink) {
+  inviteLink.value = location.origin + "/join#" + inviteLink.dataset.invite;
+  document.querySelector("#local-invite").hidden = !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  document.querySelector("#copy-invite").onclick = async () => {
+    const result = document.querySelector("#copy-result");
+    try {
+      await navigator.clipboard.writeText(inviteLink.value);
+      result.textContent = "Saite nokopēta.";
+    } catch {
+      // Ja pārlūks neļauj automātisku kopēšanu, saiti var nokopēt manuāli.
+      inviteLink.focus();
+      inviteLink.select();
+      result.textContent = "Nokopē iezīmēto saiti manuāli.";
+    }
+    result.hidden = false;
+  };
 }
 
 // Pirms dzēšanas dodam iespēju pārdomāt.

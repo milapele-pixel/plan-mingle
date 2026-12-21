@@ -1,0 +1,19 @@
+{# Jaunā un esošā profila laukiem ir vienādas izvēles. #}
+{% set editing = request.url.path.startswith('/profile') %}
+{% set selected = form.get('avatar', avatar_file(user) if editing else '1')|string %}
+<label>Vārds
+  <input name="nickname" value="{{ form.get('nickname', user.nickname if editing else '') }}" required maxlength="30" autocomplete="username">
+  <small>Izvēlies izdomātu vārdu. Ar to tu pieslēgsies, un tas var būt redzams publiskajā demonstrācijā.</small>
+</label>
+<fieldset>
+  <legend>Profila ikona</legend>
+  <div class="avatar-list">
+    {% for key, name in avatars.items() %}
+    <label title="{{ name }}">
+      <input type="radio" name="avatar" value="{{ key }}" aria-label="{{ name }}" required {% if selected == key %}checked{% endif %}>
+      <img class="avatar" src="/static/avatars/{{ key }}.svg" alt="">
+      <i>{{ icon('check') }}</i>
+    </label>
+    {% endfor %}
+  </div>
+</fieldset>

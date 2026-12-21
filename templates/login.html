@@ -2,44 +2,27 @@
 {% block title %}Pieslēgties{% endblock %}
 {% block content %}
 <div class="welcome">
-  {# Datorā ievada attēls atrodas pa kreisi no profiliem. #}
   <section class="intro">
     {{ calendar_art() }}
     <div>{{ brand() }}<h1>Kad tiekamies?</h1><p>Kopīgi plāni sākas ar vienu ideju.</p></div>
   </section>
-  <form method="post" action="/login" id="login">
-    {{ token() }}
-    <input type="hidden" name="next_event" value="{{ next_event|default('') }}">
-    {# Profilu izvēle. Saglabājam izvēlēto profilu arī pēc kļūdas. #}
-    <section id="choose">
-      {{ brand() }}
-      <h2>Izvēlies profilu</h2>
-      <p class="desktop">Izvēlies sava profila ikonu, lai turpinātu.</p>
-      <p class="mobile">Pieskaries sava profila ikonai.</p>
-      <div class="profiles">
-        {% for person in users %}
-        <label><input type="radio" name="user_id" value="{{ person.id }}" required {% if form.get('user_id')|string == person.id|string %}checked{% endif %}>
-          {{ avatar(person) }}<span>{{ person.nickname }}</span>
-        </label>
-        {% else %}<p>Pašlaik nav pieejamu profilu.</p>{% endfor %}
-      </div>
-    </section>
-    {# PIN ievade ar ciparu pogām vai tastatūru. PIN nerādām. #}
-    <section id="unlock">
-      <button type="button" class="back plain" data-reset>{{ icon('back') }} Pieteikšanās</button>
-      <div id="selected"></div>
-      <h2>Sveika, <span></span>!</h2>
-      <label>Ievadi savu PIN kodu
-        <input type="password" name="pin" maxlength="6" minlength="6" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="current-password">
+  <div class="auth stack">
+    {{ brand() }}
+    {% block account %}
+    <header><h2>Pieslēgties</h2><p>Ievadi savu vārdu un paroli.</p></header>
+    <form method="post" action="/login" id="login" class="stack">
+      {{ token() }}
+      <input type="hidden" name="next_event" value="{{ next_event|default('') }}">
+      <label>Vārds
+        <input name="nickname" autocomplete="username" maxlength="30" required value="{{ form.get('nickname', '') }}">
       </label>
-      <div class="dots" aria-hidden="true">{% for i in range(6) %}<i></i>{% endfor %}</div>
-      <div class="keypad">
-        {% for digit in '1234567890' %}<button type="button" data-digit="{{ digit }}">{{ digit }}</button>{% endfor %}
-        <button type="button" class="plain" aria-label="Dzēst ciparu" data-erase>{{ icon('erase') }}</button>
-      </div>
-      <button type="button" class="plain" data-reset>{{ icon('switch') }} Mainīt profilu</button>
-      <button class="login-submit">Pieslēgties</button>
-    </section>
-  </form>
+      <label>Parole
+        <input type="password" name="password" maxlength="128" required autocomplete="current-password">
+      </label>
+      <button>Pieslēgties {{ icon('arrow') }}</button>
+    </form>
+    <p class="hint">Pirmo reizi šeit? Palūdz kādam no grupas uzaicinājuma saiti.</p>
+    {% endblock %}
+  </div>
 </div>
 {% endblock %}

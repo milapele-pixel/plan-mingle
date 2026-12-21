@@ -27,7 +27,7 @@
        data-fallback="{{ fallback(item) }}" loading="lazy" alt="" referrerpolicy="no-referrer">
 {% endmacro %}
 {% macro portrait(p) -%}
-  <img src="/static/avatars/{{ p.id }}.svg" class="ev-avatar" alt="{{ p.nickname }}">
+  <img src="/static/avatars/{{ avatar_file(p) }}.svg" class="ev-avatar" alt="{{ p.nickname }}">
 {%- endmacro %}
 {% macro faces(people) %}
   <span class="ev-faces">{% for p in people %}{{ portrait(p) }}{% endfor %}</span>

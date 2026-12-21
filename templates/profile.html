@@ -2,12 +2,36 @@
 {% block title %}Profils{% endblock %}
 {% block content %}
 <h1>Mans profils</h1>
-{# Aktīvais profils un saite uz idejām. #}
-<section class="panel stack narrow">
-  <div class="row">{{ avatar(user) }}<h2>{{ user.nickname }}</h2></div>
-  <p>Tu vari plānot jaunus pasākumus un piedalīties tajos, uz kuriem esi uzaicināta. Gala plānu apstiprina pasākuma organizatore.</p>
-  <a class="button" href="/ideas">{{ icon('idea') }} Manas idejas</a>
-  {# Izrakstīšanās pabeidz sesiju serverī. #}
-  <form action="/logout" method="post">{{ token() }}<button class="soft wide">Izrakstīties</button></form>
-</section>
+<div class="account-grid">
+  <form method="post" action="/profile" class="panel stack">
+    {{ token() }}
+    <div class="row">{{ avatar(user) }}<h2>{{ user.nickname }}</h2></div>
+    {% include '_identity.html' %}
+    <button>Saglabāt izmaiņas</button>
+    {% if saved %}<p role="status" class="row">{{ icon('check') }} Izmaiņas saglabātas.</p>{% endif %}
+  </form>
+  <div class="stack">
+    <section class="panel stack">
+      <h2 class="row">{{ icon('send') }} Uzaicini grupā</h2>
+      <p>Nosūti saiti vienam cilvēkam, lai izveidotu jaunu profilu. Saite der vienu reizi 24 stundu laikā.</p>
+      {% if invite_token %}
+      <label>Uzaicinājuma saite
+        <input readonly id="invite-link" data-invite="{{ invite_token }}">
+      </label>
+      <button id="copy-invite" type="button">{{ icon('link') }} Kopēt saiti</button>
+      <p role="status" id="copy-result" hidden></p>
+      <small hidden id="local-invite">Šī saite darbojas tikai šajā datorā. Citā ierīcē izmanto publicētās lapas uzaicinājumu.</small>
+      {% endif %}
+      <form method="post" action="/profile/invite" class="stack">
+        {{ token() }}
+        <button class="{{ 'plain' if invite_token else 'soft' }}">{{ icon('plus') }} {{ 'Izveidot jaunu saiti' if invite_token else 'Izveidot saiti' }}</button>
+        <small>Izveidojot jaunu saiti, iepriekšējā vairs nederēs.</small>
+      </form>
+    </section>
+    <div class="between">
+      <a class="button plain" href="/ideas">{{ icon('idea') }} Manas idejas</a>
+      <form action="/logout" method="post">{{ token() }}<button class="soft">Izrakstīties</button></form>
+    </div>
+  </div>
+</div>
 {% endblock %}

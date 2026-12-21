@@ -51,6 +51,8 @@ class FlowTests(unittest.TestCase):
             self.addCleanup(self.remove_schema, admin, schema)
             db.execute(sql.SQL("INSERT INTO {}.users SELECT * FROM planmingle.users WHERE id IN (1,4)")
                        .format(sql.Identifier(schema)))
+            db.execute(sql.SQL("ALTER TABLE {}.users ALTER COLUMN id RESTART WITH 5")
+                       .format(sql.Identifier(schema)))
 
         @contextmanager
         def connection():
@@ -72,7 +74,8 @@ class FlowTests(unittest.TestCase):
         return re.search(r'name="csrf" value="([^"]+)"', page.text)[1]
 
     def sign_in(self, uid):
-        data = dict(csrf=self.token("/login"), user_id=uid, pin=os.environ[f"DEMO_PIN_{uid}"])
+        nickname = next(p["nickname"] for p in database.users() if p["id"] == uid)
+        data = dict(csrf=self.token("/login"), nickname=nickname, password=os.environ[f"DEMO_PIN_{uid}"])
         self.assertEqual(self.client.post("/login", data=data).status_code, 303)
         self.csrf = self.token("/profile")
 
@@ -94,6 +97,41 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(self.client.post("/logout").status_code, 403)
         self.send("/logout")
         self.assertEqual(self.client.get("/profile").status_code, 303)
+
+    def test_profile(self):
+        self.sign_in(1)
+        other = database.users()[1]
+        self.send("/profile", 400, nickname=other["nickname"].upper(), avatar="1")
+        self.send("/profile", 400, nickname="Zīle", avatar="../x")
+        self.send("/profile", nickname=" Zīle ", avatar="8", user_id=4)
+        self.assertEqual(database.users(), [dict(id=1, nickname="Zīle", avatar="8"), other])
+        self.assertIn("/static/avatars/8.svg", self.client.get("/profile").text)
+        self.send("/logout")
+        self.csrf = self.token("/login")
+        self.send("/login", 400, nickname="Zīle", password=token_hex(12))
+        result = self.send("/login", nickname="ZĪLE", password=os.environ["DEMO_PIN_1"],
+                           next_event="2")
+        self.assertEqual(result.headers["location"], "/events/2")
+
+    def test_join(self):
+        self.sign_in(1)
+        old = database.create_invite(1)
+        self.send("/profile/invite", 200)
+        token = database.create_invite(1)
+        self.send("/logout")
+        self.csrf = self.token("/join")
+        account = dict(nickname="Liepa", avatar="6", password=token_hex(12))
+        self.send("/join", 400, token=old, **account)
+        self.send("/join", 400, token=token, **(account | dict(password="x")))
+        self.send("/join", 400, token=token, **(account | dict(nickname=database.users()[0]["nickname"])))
+        self.send("/join", token=token, **account)
+        self.assertIn("Liepa", self.client.get("/profile").text)
+        self.csrf = self.token("/profile")
+        self.send("/logout")
+        self.csrf = self.token("/join")
+        self.send("/join", 400, token=token, **(account | dict(nickname="Ozols")))
+        self.send("/login", **account)
+        self.assertEqual(len(database.users()), 3)
 
     def test_plan_and_vote(self):
         self.sign_in(1)

@@ -1,4 +1,4 @@
-"""Viena servera procesa sesijas un PIN mēģinājumu ierobežošana."""
+"""Viena servera procesa sesijas un pieteikšanās mēģinājumu ierobežošana."""
 from dataclasses import dataclass, field
 from secrets import token_urlsafe
 from threading import Lock
@@ -19,7 +19,7 @@ class Session:
 
 
 def current(key):
-    # Pēc termiņa beigām jāievada PIN no jauna.
+    # Pēc termiņa beigām jāpiesakās no jauna.
     with lock:
         session = sessions.get(key)
         if session and session.expires > monotonic():

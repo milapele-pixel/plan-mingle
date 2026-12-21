@@ -1,0 +1,17 @@
+{% extends 'login.html' %}
+{% block title %}Pievienoties grupai{% endblock %}
+{% block account %}
+<header><h2>Pievienoties grupai</h2><p>Izveido savu PlanMingle profilu.</p></header>
+<form id="join" method="post" action="/join" class="stack">
+  {{ token() }}
+  <input type="hidden" name="token" value="{{ form.get('token', '') }}">
+  {% include '_identity.html' %}
+  <label>Parole
+    <input name="password" type="password" required autocomplete="new-password" minlength="10" maxlength="128">
+    <small>Izvēlies vismaz 10 rakstzīmes.</small>
+  </label>
+  <button>Izveidot profilu</button>
+</form>
+<p id="missing-invite" hidden>Atver pilnu uzaicinājuma saiti, ko saņēmi no grupas.</p>
+<a href="/login">Jau ir profils? Pieslēgties</a>
+{% endblock %}

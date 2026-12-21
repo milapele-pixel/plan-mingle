@@ -88,7 +88,7 @@ legend { margin-bottom:7px }
 .control input[name=image_url] { padding-right:48px }
 .search input { flex:2 1 200px }
 .search select { flex:1 1 165px }
-/* Pieslēgšanās lapas kalendāra ilustrācija un profilu izvēle. */
+/* Pieslēgšanās lapas kalendāra ilustrācija un konta formas. */
 .guest { min-height:100svh; background:white; display:grid; align-items:center }
 .guest .wrap { max-width:1500px; padding:24px }
 .welcome { display:grid; grid-template-columns:52% 48%; min-height:min(850px,calc(100svh - 48px)) }
@@ -97,37 +97,27 @@ legend { margin-bottom:7px }
 .intro>div { background:var(--lime); position:relative; width:100%; padding:35px 36px 42px }
 .intro h1 { font-size:clamp(36px,3.8vw,57px); margin:28px 0 6px }
 .intro p { font-size:20px; color:var(--ink) }
-#login { align-self:center; justify-self:center; width:100%; text-align:center; padding:25px }
-#login h2 { font-size:clamp(30px,3vw,40px); margin-bottom:10px }
-#choose>.brand { display:none }
-#choose p { display:block }
-.profiles { max-width:388px; margin:55px auto 0; display:grid; grid-template-columns:1fr 1fr; gap:36px 0 }
-.profiles label { place-items:center; gap:14px; font-size:18px; cursor:pointer; position:relative }
-.profiles input,.invitees input,.options input { opacity:0; position:absolute; margin:0 }
-.profiles img { height:auto; width:clamp(90px,10vw,128px); aspect-ratio:1; border:3px solid white; box-shadow:0 6px 16px #0e214016 }
-.profiles label:hover img,.profiles input:focus-visible+img,.profiles input:checked+img { outline:3px solid var(--blue); outline-offset:3px }
-.profiles label:hover,.profiles label:has(:checked) { color:var(--blue) }
-/* Sešciparu PIN ievadi atspoguļo punkti. */
-#unlock { max-width:310px; margin:24px auto 0; position:relative }
-#unlock .back { font-size:16px; margin-bottom:40px }
-#unlock #selected img { margin:0 auto 16px; width:90px; height:90px; border:3px solid white }
-#unlock h2 { font-size:29px }
-#unlock label { font-size:16px; font-weight:450; color:var(--muted) }
-#unlock .dots,#unlock .keypad,#unlock [data-reset],.pin-mode #choose,.js-login #unlock,.js-login .login-submit { display:none }
-.js-login.pin-mode #unlock { display:block }
-.js-login #unlock [data-reset] { display:flex }
-.js-login #unlock [data-reset]:last-of-type { margin:20px auto }
-.js-login #unlock .back { margin:0 0 40px }
-.js-login #unlock .keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:13px 18px; margin:0 auto 23px; width:min(268px,100%) }
-#unlock .keypad button { background:white; border:1px solid var(--line); color:var(--ink); font-size:23px; min-height:60px; padding:8px; border-radius:15px }
-#unlock .keypad button:hover { background:var(--tint) }
-#unlock .keypad button:nth-child(10) { grid-column:2 }
-#unlock .keypad button[data-erase] { background:none; border:none }
-#unlock .keypad+button { color:var(--blue); margin:auto; font-size:15px }
-.js-login input[name=pin] { position:absolute; opacity:0; width:1px; height:1px; min-height:0; padding:0 }
-.js-login #unlock .dots { display:flex; justify-content:center; gap:15px; margin:24px 0 30px }
-.dots i { border:2px solid #aebdd4; width:15px; height:15px; border-radius:50% }
-.dots .filled { background:var(--blue); border-color:var(--blue) }
+.auth { margin:auto; width:min(100%,450px); padding:25px; gap:26px }
+.auth header,.auth>a,.auth .hint { text-align:center }
+.auth h2 { font-size:clamp(30px,3vw,40px); margin-bottom:10px }
+.auth .hint { font-size:14px }
+.auth>.brand { display:none }
+.account-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:start; max-width:970px }
+.account-grid h2 .icon,.account-grid [role=status] { color:var(--blue) }
+.account-grid>form>.row .avatar { width:48px; height:48px }
+.avatar-list { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; padding:6px 0 }
+.avatar-list label { position:relative; cursor:pointer; margin:auto }
+.avatar-list input,.invitees input,.options input { opacity:0; position:absolute; margin:0 }
+.avatar-list label .avatar { width:clamp(40px,6vw,62px); height:auto; aspect-ratio:1 }
+.avatar-list label:hover img { outline:2px solid var(--line); outline-offset:3px }
+.avatar-list input:checked+img { outline:3px solid var(--blue); outline-offset:3px }
+.avatar-list input:focus-visible+img { box-shadow:0 0 0 9px var(--ink) }
+.avatar-list i { display:none; position:absolute; right:-5px; bottom:-5px; border-radius:50%; padding:3px; background:var(--blue); color:white }
+.avatar-list .icon { width:14px; height:14px; stroke-width:3 }
+.avatar-list input:checked~i { display:grid }
+@media(max-width:1020px) {
+  .account-grid { grid-template-columns:1fr; max-width:550px }
+}
 /* Sarakstu kartītes un pogas. */
 .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(285px,100%),1fr)); gap:20px }
 .card { color:inherit; gap:12px; font-weight:400; padding:18px }
@@ -164,16 +154,11 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
   .guest { display:block; background:var(--bg) }
   .guest .wrap { padding:18px 20px }
   .welcome { display:block; min-height:0 }
-  #login { padding:0 }
-  #choose>.brand { display:flex; justify-content:center; margin:clamp(22px,6svh,56px) auto clamp(46px,10svh,88px); font-size:25px }
-  #choose p { justify-content:center }
-  .profiles { margin:36px auto 0; max-width:342px; gap:28px 0 }
-  .profiles img { width:clamp(80px,28vw,112px) }
-  .profiles label { gap:8px }
-  #unlock { margin:0 auto; max-width:420px }
-  .js-login #unlock .back { margin:0 0 clamp(16px,5svh,55px) }
-  #unlock #selected img { width:84px; height:84px }
-  #unlock .keypad button { min-height:clamp(43px,7svh,60px) }
+  .auth { padding:0; gap:20px }
+  .auth>.brand { display:flex; justify-content:center; margin:16px auto; font-size:25px }
+  .account-grid { gap:16px }
+  .account-grid .panel { padding:18px }
+  .account-grid .between button { padding:10px 12px }
   .hero { padding:20px }
   .hero>div { width:100% }
   .hero>.plans { display:none }

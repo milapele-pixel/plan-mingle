@@ -4,7 +4,7 @@
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
 {% macro money(value) %}{{ ('%.2f'|format(value)|replace('.', ',')|replace(',00','')) ~ ' €' if value is not none and value is defined else 'Cena nav zināma' }}{% endmacro %}
 {% macro brand() %}<a class="brand" href="/">PlanMingle</a>{% endmacro %}
-{% macro avatar(person) %}<img class="avatar" alt="" src="/static/avatars/{{ person.id }}.svg">{% endmacro %}
+{% macro avatar(person) %}<img class="avatar" alt="" src="/static/avatars/{{ avatar_file(person) }}.svg">{% endmacro %}
 {# ISO datumu vai datumu ar laiku pārveidojam tikai attēlošanai. #}
 {% macro short_date(value) -%}
   {% set iso = value|string -%}
@@ -36,8 +36,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Sākums{% endblock %} · PlanMingle</title>
   <link rel="stylesheet" href="/static/fonts.css">
-  <link rel="stylesheet" href="/static/style.css?v=2">
-  <script defer src="/static/main.js?v=2"></script>
+  <link rel="stylesheet" href="/static/style.css?v=3">
+  <script defer src="/static/main.js?v=3"></script>
   {% if event is defined %}
   <link rel="stylesheet" href="/static/event.css?v=2">
   <script defer src="/static/event.js"></script>

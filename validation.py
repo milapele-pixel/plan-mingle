@@ -2,7 +2,11 @@
 
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from unicodedata import normalize
 from urllib.parse import urlsplit
+
+AVATARS = {"1": "Zieds", "2": "Lapas", "3": "Saulespuķe", "4": "Tauriņš",
+           "5": "Mēness", "6": "Ķirši", "7": "Kalni", "8": "Kaķis"}
 
 
 # Noņemam liekās atstarpes un pārbaudām teksta garumu.
@@ -13,6 +17,20 @@ def field(data, key, label, limit, required=False):
     if len(value) > limit or "\x00" in value:
         raise ValueError(f"Pārbaudi lauku “{label}” (līdz {limit} rakstzīmēm).")
     return value
+
+
+# Saliktus burtus ar diakritiskajām zīmēm glabājam vienādā formā.
+def nickname(value):
+    name = normalize("NFC", (value or "").strip())
+    if not 1 <= len(name) <= 30 or not name.isprintable():
+        raise ValueError("Ievadi vārdu ar 1 līdz 30 rakstzīmēm.")
+    return name
+
+
+def profile(name, avatar):
+    if avatar not in AVATARS:
+        raise ValueError("Izvēlies kādu no piedāvātajām ikonām.")
+    return nickname(name), avatar
 
 
 # Eiro summas apstrādājam ar precīziem decimālskaitļiem.

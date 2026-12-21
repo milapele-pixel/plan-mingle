@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from secrets import compare_digest
 from urllib.parse import urlencode
+from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -16,7 +17,7 @@ from starlette.datastructures import FormData
 
 import database
 import sessions
-from validation import positive_id
+from validation import AVATARS, positive_id
 
 # Lokāli nolasa .env, Render izmanto serverī iestatītos mainīgos.
 load_dotenv()
@@ -35,6 +36,17 @@ templates = Jinja2Templates(directory="templates")
 app.mount("/static", StaticFiles(directory="static"))
 app.mount("/mcp", mcp.streamable_http_app())
 secure = bool(os.getenv("RENDER_EXTERNAL_HOSTNAME"))
+
+
+def avatar_file(person):
+    # Sākotnējām četrām ikonām datubāzē bija emocijzīmes.
+    code = str(person["avatar"])
+    if code in AVATARS:
+        return code
+    return {"🌸": "1", "🌿": "2", "🌻": "3", "🦋": "4"}.get(code, "1")
+
+
+templates.env.globals.update(avatars=AVATARS, avatar_file=avatar_file)
 
 
 def redirect(path):
@@ -60,8 +72,8 @@ async def check_session(request: Request, call_next):
     key = request.cookies.get("pm")
     session = sessions.current(key)
     cookie = None
-    if path != "/login" and (not session or not session.user_id):
-        # Atceramies tikai pasākuma numuru, arī tad, ja PIN lapa jau bija atvērta.
+    if path not in ("/login", "/join") and (not session or not session.user_id):
+        # Pirms pieteikšanās atceramies tikai pasākuma numuru.
         number = path.removeprefix("/events/")
         target = f"?event={number}" if number.isdigit() else ""
         return redirect("/login" + target)
@@ -97,7 +109,7 @@ async def check_session(request: Request, call_next):
 def page(request, template, error="", **data):
     # Šie lauki ir pieejami visām veidnēm, arī navigācijai.
     session = request.state.session
-    people = database.users()
+    people = database.users() if session.user_id else []
     user = next((p for p in people if p["id"] == session.user_id), None)
     context = dict(user=user, users=people, csrf=session.csrf, error=error,
                    form=FormData(), q="", category="", edit_id=None, vote_index=None)
@@ -113,16 +125,18 @@ def login_page(request: Request):
 
 @app.post("/login")
 def login(request: Request):
-    # Profila ID lietojam tikai pēc PIN pārbaudes.
     form = request.state.form
     ip = request.client.host if request.client else "local"
-    uid = positive_id(form.get("user_id"))
-    if not sessions.allowed(ip, uid):
+    nickname = normalize("NFC", form.get("nickname", "").strip())
+    # Vārda rakstība nedrīkst mainīt mēģinājumu skaitītāju.
+    account = ("login", nickname.casefold()[:64])
+    if not sessions.allowed(ip, account):
         return PlainTextResponse("Pārāk daudz mēģinājumu. Pagaidi piecas minūtes.", 429)
-    if not database.authenticate(uid, form.get("pin", "")):
-        return page(request, "login", "Pārbaudi profilu un PIN.", form=form,
+    uid = database.authenticate(nickname, form.get("password", ""))
+    if not uid:
+        return page(request, "login", "Pārbaudi vārdu un paroli.", form=form,
                     next_event=form.get("next_event", ""))
-    sessions.success(ip, uid)
+    sessions.success(ip, account)
     event = form.get("next_event", "")
     response = redirect("/events/" + event if event.isdigit() else "/")
     sessions.replace(response, request.cookies.get("pm"), uid, secure)
@@ -140,7 +154,44 @@ def logout(request: Request):
 
 @app.get("/profile")
 def profile(request: Request):
-    return page(request, "profile")
+    return page(request, "profile", saved=request.query_params.get("saved") == "1")
+
+
+@app.post("/profile")
+def save_profile(request: Request):
+    # Profilu nosaka sesija, pat ja formā kāds pievieno svešu ID.
+    form = request.state.form
+    try:
+        database.update_profile(request.state.session.user_id, form.get("nickname", ""),
+                                form.get("avatar", ""))
+    except ValueError as exc:
+        return page(request, "profile", str(exc), form=form)
+    return redirect("/profile?saved=1")
+
+
+@app.post("/profile/invite")
+def invite(request: Request):
+    token = database.create_invite(request.state.session.user_id)
+    return page(request, "profile", invite_token=token)
+
+
+@app.get("/join")
+def join_page(request: Request):
+    return page(request, "join")
+
+
+@app.post("/join")
+def join(request: Request):
+    form = request.state.form
+    try:
+        uid = database.register(form.get("token", ""), form.get("nickname", ""),
+                                form.get("avatar", ""), form.get("password", ""))
+    except ValueError as exc:
+        return page(request, "join", str(exc), form=form)
+    # Pēc reģistrācijas jaunajam profilam izveidojam savu sesiju.
+    response = redirect("/profile")
+    sessions.replace(response, request.cookies.get("pm"), uid, secure)
+    return response
 
 
 @app.get("/")
