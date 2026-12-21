@@ -4,7 +4,7 @@
 <div class="welcome">
   {# Datorā ievada attēls atrodas pa kreisi no profiliem. #}
   <section class="intro">
-    <img src="/static/plans.svg" alt="">
+    {{ calendar_art() }}
     <div>{{ brand() }}<h1>Kad tiekamies?</h1><p>Kopīgi plāni sākas ar vienu ideju.</p></div>
   </section>
   <form method="post" action="/login" id="login">

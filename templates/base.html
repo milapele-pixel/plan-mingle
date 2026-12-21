@@ -1,3 +1,4 @@
+{% from 'plans.svg' import calendar_art %}
 {# Kopīgi palīglīdzekļi formu aizsardzībai, ikonām un cenām. #}
 {% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>{% endmacro %}
@@ -27,10 +28,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Sākums{% endblock %} · PlanMingle</title>
   <link rel="stylesheet" href="/static/fonts.css">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=2">
   <script defer src="/static/main.js"></script>
   {% if event is defined %}
-  <link rel="stylesheet" href="/static/event.css">
+  <link rel="stylesheet" href="/static/event.css?v=2">
   <script defer src="/static/event.js"></script>
   {% endif %}
 </head>

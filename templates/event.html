@@ -57,7 +57,7 @@
           <h2>{{ date_label(event.start_at) }}</h2>
           <span>{{ interval(event.start_at) }} · {{ event.city }}</span>
         </div>
-        <img class="ev-mobile" src="/static/plans.svg" alt="">
+        {{ calendar_art('ev-mobile') }}
       </div>
       <h2>Pasākuma plāns</h2>
       {% for key, name in categories %}
@@ -78,7 +78,7 @@
       {% if event.description %}<p>{{ event.description }}</p>{% endif %}
     </section>
     <section class="ev-guests">
-      <img class="ev-cover" src="/static/plans.svg" alt="">
+      {{ calendar_art('ev-cover') }}
       <h2>Dalībnieces</h2>
       <div class="ev-final-people">
         {% for p in event.participants %}

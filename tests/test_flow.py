@@ -87,6 +87,10 @@ class FlowTests(unittest.TestCase):
             self.assertEqual(self.client.get("/events/1").headers["location"], "/login?event=1")
             self.client.get("/login")
         self.sign_in(1)
+        # Kalendāra zīmējumu pārlūks saņem kopā ar sākumlapu.
+        home = self.client.get("/")
+        self.assertIn('<svg class="plans', home.text)
+        self.assertNotIn('/static/plans.svg', home.text)
         self.assertEqual(self.client.post("/logout").status_code, 403)
         self.send("/logout")
         self.assertEqual(self.client.get("/profile").status_code, 303)

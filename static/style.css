@@ -93,7 +93,7 @@ legend { margin-bottom:7px }
 .guest .wrap { max-width:1500px; padding:24px }
 .welcome { display:grid; grid-template-columns:52% 48%; min-height:min(850px,calc(100svh - 48px)) }
 .intro { border-radius:17px; overflow:hidden; background:var(--tint); display:grid; grid-template-rows:1fr auto; min-height:650px }
-.intro>img { width:100%; height:100%; min-height:0; object-fit:contain; contain:size }
+.intro>.plans { width:100%; height:100%; min-height:0; contain:size }
 .intro>div { background:var(--lime); position:relative; width:100%; padding:35px 36px 42px }
 .intro h1 { font-size:clamp(36px,3.8vw,57px); margin:28px 0 6px }
 .intro p { font-size:20px; color:var(--ink) }
@@ -142,7 +142,7 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 .hero { position:relative; border-radius:17px; overflow:hidden; padding:34px; display:flex; background:var(--lime) }
 .hero>div { width:66% }
 .hero p { margin:12px 0 24px; color:inherit }
-.hero img { position:absolute; width:34%; height:100%; right:0; top:0; object-fit:contain; background:var(--tint) }
+.hero>.plans { position:absolute; width:34%; height:100%; right:0; top:0; background:var(--tint) }
 .section-title { font-size:26px }
 /* Telefonā saturs aizņem visu platumu un galvenā izvēlne ir apakšā. */
 @media(max-width:800px) {
@@ -176,7 +176,7 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
   #unlock .keypad button { min-height:clamp(43px,7svh,60px) }
   .hero { padding:20px }
   .hero>div { width:100% }
-  .hero img { display:none }
+  .hero>.plans { display:none }
   .hero .button { flex:auto }
   .section-title { font-size:24px }
 }
@@ -241,7 +241,7 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 .invitation>div { padding:18px }
 .invitation h2 { margin:6px 0 }
 .invitation p { color:inherit }
-.invitation img { width:100%; height:100%; object-fit:contain; background:var(--tint) }
+.invitation>.plans { width:100%; height:100%; background:var(--tint) }
 .summary { padding-block:0!important; font-size:15px }
 .summary>div { min-height:49px; padding-block:8px }
 .summary>div+div { border-top:1px solid var(--line) }
