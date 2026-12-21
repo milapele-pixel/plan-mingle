@@ -44,15 +44,19 @@ Parādi `ranking` un `costs` failā `matching.py`. Nezināma cena nozīmē nepil
 
 ## 7. Dzīvā demonstrācija
 
-Slaida jautājumi ir piemēri. Aizstāvēšanai sagatavo atsevišķu atvērtu pasākumu, jo pēc ceturtās T2 pārbaudes Anna jau būs atbildējusi. Izveido jaunu pasākumu ar atšķirīgu nosaukumu, piemēram, “Draudzeņu kino vakars”. Izvēlies pilsētu un kategoriju, kurā ir ideja, un uzaicini vēl vienu demonstrācijas profilu. Atstāj savu pieejamību neiesniegtu, lai demonstrācijā nebūtu jāmaina profils.
+“Anna jau ir iesniegusi savu pieejamību. Kas mainīsies, ja viņa 25. decembrī tiks tikai no rīta? Pārbaudīšu, vai mainās gan labākais laiks, gan dalībnieču skaits.”
 
-1. Atver pasākuma sadaļu **Dalībnieces**. Parādi, pie kuriem vārdiem rakstīts **Gaida pieejamību**.
-2. Jautā Claude, piemēram, *Kuras dalībnieces vēl nav iesniegušas pieejamību pasākumam “Draudzeņu kino vakars”?* Lieto sava pasākuma precīzo nosaukumu. Atver rīka izsaukumu un pārbaudi, vai `get_event_status` saraksts `waiting` sakrīt ar lapu.
-3. Lapā atzīmē trīs stundas, spied **Saglabāt pieejamību** un pārbaudi savu jauno statusu. Claude precīzi atkārto iepriekšējo jautājumu. Parādi jauno rīka izsaukumu un pārbaudi, vai tavs vārds tagad ir sarakstā `submitted` un vairs nav sarakstā `waiting`.
-4. Atver **Manas idejas**, spied **Pievienot ideju** un nosaukumā ievadi tikai dažas atstarpes. Aizpildi pilsētu, izvēlies kategoriju un spied **Saglabāt ideju**. Serveris noņem atstarpes teksta sākumā un beigās, tāpēc nosaukums ir tukšs. Parādi paziņojumu *Aizpildi lauku “Nosaukums”.* Izlabo nosaukumu.
-5. Kopīgu laiku pārbaudi ar `find_best_dates`, bet pabeigtu topu ar `get_voting_results` pasākumam “Sestdienas brančs”. Ja plāns jau apstiprināts, lapā atver **Balsojuma rezultāti**.
+Pirms ekrāna kopīgošanas atver [PlanMingle](https://planmingle-1hem.onrender.com) divos logos. Parastajā logā piesakies Līvas profilā, privātajā logā Annas profilā. Abos atver “Meiteņu vakaru”. Ja plāns jau apstiprināts vai Annas atzīmes atšķiras no zemāk norādītajām, apstājies un pārbaudi datus. Demonstrācijā nebalso, nedzēs ierakstus un neapstiprini pasākumu.
 
-Rīku apraksti un atgriežamie lauki ir failā `mcp_server.py`. Rezultātus nosauc pēc faktiskā izsaukuma.
+**Abās reizēs uzdod Claude tieši šo jautājumu**
+
+> Kad pasākuma “Meiteņu vakars” dalībnieces var tikties uz trim stundām, un cik dalībnieču no kopējā skaita var ierasties uz visu intervālu?
+
+1. **0–3 min.** Līvas logā parādi pasākuma meklēšanu un sadaļu **Labākie laiki**. Pārbaudi, vai 25.12.26. no 18.00 līdz 21.00 tiek **4 no 4**. Uzdod jautājumu Claude. Atver rīka `find_best_dates` izsaukumu un salīdzini laiku un dalībnieču skaitu ar lapu.
+2. **3–6 min.** Annas logā atver **Mana pieejamība · labot** un izvēlies 25. decembri. Noņem atzīmes **18–19, 19–20, 20–21** un atzīmē **09–10, 10–11, 11–12**. Pārējās dienas nemaini. Spied **Saglabāt pieejamību**.
+3. **6–11 min.** Pārlādē Līvas lapu. Sagaidāms, ka labākais laiks joprojām būs 18.00–21.00, bet tagad tiks **3 no 4**. Atkārto jautājumu Claude un salīdzini jauno izsaukumu ar lapu. **Atjauno sākuma stāvokli arī tad, ja Claude neatbild.** Annas logā noņem visas trīs rīta atzīmes, atjauno **18–19, 19–20, 20–21** un saglabā. Pārlādē Līvas lapu un pārliecinies, ka atkal tiek **4 no 4**.
+4. **11–13 min.** Atver **Manas idejas → Pievienot ideju**. Nosaukumā ievadi tikai atstarpes, izvēlies kategoriju un aizpildi pilsētu. Spied **Saglabāt ideju**. Parādi paziņojumu *Aizpildi lauku “Nosaukums”.* Funkcija `validation.field` noņem atstarpes, tāpēc nosaukums ir tukšs.
+5. **13–15 min.** Paskaidro, kā mainījās atbilde. “Forma nosūta atzīmētās stundas. Python tās pārbauda un saglabā datubāzē. Gan lapa, gan Claude rīks izmanto vienu funkciju `schedule`, lai atrastu dalībnieces, kas tiek visas trīs stundas.”
 
 ## 8. Secinājums un drošība
 
