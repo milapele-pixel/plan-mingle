@@ -28,13 +28,23 @@ Parādi idejas kartīti un plānošanas formu. Atzīmē **Visa diena** un parād
 
 Parādi, kā `database.py` funkcija `detail` sagatavo pasākuma datus. Pārlūks saņem HTML lapu, bet Claude saņem izvēlētos laukus no MCP rīka. Abi izmanto aprēķinus failā `matching.py`.
 
-## 5. Kā saistītas 8 Supabase PostgreSQL tabulas?
+## 5. Datubāze. Astoņas Supabase PostgreSQL tabulas
 
 “Piemēram, Anna ir viena lietotāja tabulā `users`. Viņas profils var piedalīties vairākos pasākumos. Tabulā `event_participants` vienā rindā glabājas Annas profila ID un “Meiteņu vakara” ID. Ārējās atslēgas sasaista šo rindu ar abiem ierakstiem.”
 
 “Ja Anna 25. decembrī var ierasties no plkst. 18.00 līdz 21.00, lietotne tabulā `availability` saglabā trīs stundu atzīmes šim pasākumam. Annas balss tabulā `votes` attiecas uz pasākuma idejas kopiju. Ja Render pārstartē lietotni, tā no jauna pieslēdzas tai pašai PostgreSQL datubāzei Supabase vidē, un Annas atzīmes joprojām ir pieejamas.”
 
-## 6. Vai visas tiek uz trim stundām?
+Supabase sadaļā Table Editor izvēlos shēmu planmingle un atveru tabulas events un event_participants, lai parādītu, kuras dalībnieces piedalās katrā pasākumā.
+
+## 6. Kā tabulas ir saistītas?
+
+Anna ir viena dalībniece tabulā users. Gan boulinga, gan piknika idejā lauks user_id norāda uz Annas id. Tā ir saite viens pret daudziem.
+
+Anna var piedalīties vairākos pasākumos, un vienā pasākumā var būt vairākas dalībnieces. Saistību tabulā event_participants abas ārējās atslēgas kopā veido primāro atslēgu. Tādēļ Annu vienā pasākumā var reģistrēt tikai vienreiz.
+
+Ja profils ir saistīts ar pasākumu, lietotne tā dzēšanu atsaka. Tā saglabājas dalība, ideju kopijas un balsis. Pārdēvējot profilu, tā ID nemainās.
+
+## 7. Vai visas tiek uz trim stundām?
 
 Piemērs uz slaida ir izdomāts algoritma skaidrošanai. Pirmajā stundā tiek Anna un Māra, otrajā visas trīs, pēdējā Anna un Elza. Visos sarakstos paliek tikai Anna. Matemātikā to sauc par kopu šķēlumu.
 
@@ -42,13 +52,13 @@ Parādi `matching.py` funkciju `schedule`. Katrā iespējamajā sākuma stundā 
 
 “Atbilde bez atzīmēm nozīmē, ka netieku. Datubāzē paliek iesniegšanas laiks, tāpēc pārējās redz, ka esmu atbildējusi.”
 
-## 7. Kā rēķināt atbalstu idejai?
+## 8. Kā rēķināt atbalstu idejai?
 
 “Piemērā viena dalībniece nospieda ‘Negribu’. Ja viņa vēl nebūtu balsojusi, mēs pagaidām redzētu tikai progresu. Atbalstu rēķinu, dalot pozitīvo balsu skaitu ar visu dalībnieču skaitu un reizinot ar 100.”
 
 Parādi `ranking` un `costs` failā `matching.py`. Nezināma cena nozīmē nepilnu summu. Nulle nozīmē, ka par šo variantu nav jāmaksā.
 
-## 8. Ko Claude var noskaidrot?
+## 9. Ko Claude var noskaidrot?
 
 “Anna jau ir iesniegusi savu pieejamību. Kas mainīsies, ja viņa 25. decembrī tiks tikai no rīta? Pārbaudīšu, vai mainās gan labākais laiks, gan dalībnieču skaits.”
 
@@ -64,10 +74,16 @@ Pirms ekrāna kopīgošanas atver [PlanMingle](https://planmingle-1hem.onrender.
 4. **11–13 min.** Atver **Manas idejas → Pievienot ideju**. Nosaukumā ievadi tikai atstarpes, izvēlies kategoriju un aizpildi pilsētu. Spied **Saglabāt ideju**. Parādi paziņojumu *Aizpildi lauku “Nosaukums”.* Funkcija `validation.field` noņem atstarpes, tāpēc nosaukums ir tukšs.
 5. **13–15 min.** Paskaidro, kā mainījās atbilde. “Forma nosūta atzīmētās stundas. Python tās pārbauda un saglabā datubāzē. Gan lapa, gan Claude rīks izmanto vienu funkciju `schedule`, lai atrastu dalībnieces, kas tiek visas trīs stundas.”
 
-## 9. Kāpēc lēmumu pieņem organizatore?
+## 10. Kāpēc lēmumu pieņem organizatore?
 
 “Man svarīgākais secinājums ir tas, ka kopējais balsu skaits viens pats nenosaka veiksmīgu plānu. Organizatore redz arī izmaksas un to, kuras dalībnieces var piedalīties.”
 
 “Pēc apstiprināšanas katra dalībniece var atvērt aizpildītu Google Calendar ierakstu un pati to saglabāt. Visas dienas pasākumam beigu datums ir nākamā diena, kuru kalendārs vairs neieskaita.”
 
 Parādi `confirm` failā `database.py`. Serveris pārbauda organizatores tiesības un balsojuma pabeigšanu. Paroles pārbaudei lietotne izmanto Argon2 jaucējvērtību. Publiskajam MCP serverim ir tikai lasīšanas rīki, tāpēc demonstrācijai lietoju izdomātus datus. Pirms lietošanas īstā draugu grupā arī MCP piekļuvei vajadzētu pārbaudīt lietotāja tiesības.
+
+## 11. Ko es plānoju attīstīt tālāk?
+
+Pašlaik PlanMingle izmanto viena demonstrācijas grupa. Vispirms gribētu atdalīt vairākas grupas, lai katra redzētu tikai savus datus. Pirms īstu datu izmantošanas arī MCP rīkiem būtu jāpārbauda piekļuves tiesības.
+
+Pēc tam pievienotu atgādinājumus tikai tiem cilvēkiem, kuri vēl nav atbildējuši. Šodien Google kalendāra saite atver aizpildītu ierakstu, un lietotājs pats nospiež Saglabāt. Nākotnē pēc lietotāja atļaujas šo soli varētu automatizēt.

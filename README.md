@@ -52,6 +52,6 @@ Publiskie rīki `get_event_status`, `find_best_dates` un `get_voting_results` da
 
 - [Lietotāja pamācība](docs/LIETOTAJA_PAMACIBA.md)
 - [Tehniskais apraksts](docs/TEHNISKAIS_APRAKSTS.md)
-- [Deviņu slaidu prezentācija PDF formātā](PlanMingle_prezentacija.pdf), [HTML versija](docs/prezentacija.html) un [runas piezīmes](docs/runas_piezimes.md)
+- [11 slaidu prezentācija PDF formātā](PlanMingle_prezentacija.pdf), [HTML versija](docs/prezentacija.html) un [runas piezīmes](docs/runas_piezimes.md)
 
 Vizuālajā noformējumā izmantoti iesniegtā “Pulss” maketa fotoattēli un [DM Sans](static/DM-Sans-LICENSE.txt) fonts.
