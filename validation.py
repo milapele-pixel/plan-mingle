@@ -1,0 +1,105 @@
+"""Formu pārbaudes serverī. Kļūdas parādām lietotājai latviski."""
+
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlsplit
+
+
+# Noņemam liekās atstarpes un pārbaudām teksta garumu.
+def field(data, key, label, limit, required=False):
+    value = str(data.get(key) or "").strip()
+    if required and not value:
+        raise ValueError(f"Aizpildi lauku “{label}”.")
+    if len(value) > limit or "\x00" in value:
+        raise ValueError(f"Pārbaudi lauku “{label}” (līdz {limit} rakstzīmēm).")
+    return value
+
+
+# Eiro summas apstrādājam ar precīziem decimālskaitļiem.
+def money(value):
+    if value is None or not str(value).strip():
+        return None  # Nezināma cena atšķiras no 0 €.
+    try:
+        amount = Decimal(str(value).strip().replace(",", "."))
+        if amount.is_finite() and 0 <= amount <= 99999999 and amount == amount.quantize(Decimal(".01")):
+            return amount.quantize(Decimal(".01"))
+    except InvalidOperation:
+        pass
+    raise ValueError("Cena vai budžets jānorāda no 0 līdz 99999999 € ar ne vairāk kā divām zīmēm aiz komata.")
+
+
+# Pieņemam tikai tīmekļa saites ar servera nosaukumu.
+def link(data, key):
+    value = field(data, key, "Saite", 2048)
+    if not value:
+        return ""
+    try:
+        parts = urlsplit(value)
+        if (parts.scheme in ("https", "http") and parts.hostname and parts.username is None
+                and not any(c.isspace() or c == "\\" for c in value)):
+            return value
+    except ValueError:
+        pass
+    raise ValueError("Ievadi pilnu http:// vai https:// saiti bez atstarpēm.")
+
+
+# Ideju un pasākumu kopīgie lauki.
+def common(data, categories):
+    title = field(data, "title", "Nosaukums", 120, True)
+    city = field(data, "city", "Pilsēta", 80, True)
+    if data.get("category") not in categories:
+        raise ValueError("Izvēlies derīgu kategoriju.")
+    return dict(title=title, city=city, category=data["category"])
+
+
+# Personīgās idejas papildu lauki ir neobligāti.
+def idea(data):
+    return dict(**common(data, ("activity", "food")), price=money(data.get("price")),
+                url=link(data, "url"), image_url=link(data, "image_url"),
+                note=field(data, "note", "Piezīme", 1000))
+
+
+# ID jāiekļaujas PostgreSQL integer diapazonā.
+def positive_id(value):
+    try:
+        number = int(str(value))
+        if 0 < number <= 2147483647:
+            return number
+    except ValueError:
+        pass
+    raise ValueError("Pārbaudi izvēlēto ierakstu.")
+
+
+# Kalendārā iekļaujam abas robeždienas.
+def event(data):
+    result = common(data, ("activity", "food", "both"))
+    try:
+        start = date.fromisoformat(str(data.get("start_date")))
+        end = date.fromisoformat(str(data.get("end_date")))
+    except ValueError:
+        raise ValueError("Norādi sākuma un beigu datumu.") from None
+    if start > end:
+        raise ValueError("Beigu datums nedrīkst būt pirms sākuma datuma.")
+    if (end - start).days >= 31:
+        raise ValueError("Izvēlies ne vairāk kā 31 dienu.")
+    try:
+        duration = int(str(data.get("duration")))
+    except ValueError:
+        duration = 0
+    if not 1 <= duration <= 15:
+        raise ValueError("Ilgumam jābūt no 1 līdz 15 veselām stundām.")
+    return dict(**result, start_date=start, end_date=end, duration=duration,
+                description=field(data, "description", "Apraksts", 2000),
+                budget=money(data.get("budget")))
+
+
+# Visam intervālam jāiekļaujas vienā dienā pēc Rīgas laika.
+def slot(value, row, duration=1):
+    try:
+        moment = datetime.strptime(str(value), "%Y-%m-%dT%H:00")
+        if (row["start_date"] <= moment.date() <= row["end_date"]
+                and 8 <= moment.hour <= 23 - duration):
+            return moment
+    except ValueError:
+        pass
+    raise ValueError("Izvēlies laiku pasākuma datumu robežās no 08.00 līdz 23.00.")
