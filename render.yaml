@@ -1,0 +1,17 @@
+# Bezmaksas tīmekļa serveris vienlaikus apkalpo lapas un MCP rīkus.
+services:
+  - type: web
+    name: planmingle
+    runtime: python
+    region: frankfurt
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn app:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      # Vērtību ievada tikai Render panelī.
+      - key: DATABASE_URL
+        sync: false
