@@ -7,10 +7,17 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 ## Pieslēgšanās un izrakstīšanās
 
 1. Datorā vai telefonā atver lietotnes HTTPS saiti no darba lapas T3 rindas V1.
-2. Izvēlies sava demonstrācijas profila ikonu. Ja segvārds nav pareizs, spied **Mainīt profilu**.
-3. Ievadi privāti saņemto sešciparu PIN ar ekrāna pogām vai tastatūru. Pēc sestā cipara lietotne automātiski pārbauda PIN. Neievadi to sarunā ar Claude.
+2. Ievadi profila vārdu un paroli. Sākotnējiem demonstrācijas profiliem parole ir līdzšinējais PIN.
+3. Spied **Pieslēgties**. Paroli nevienam nerādi.
 4. Sākumlapā pārbaudi savu segvārdu. Telefonā izvēlne atrodas ekrāna apakšā, datorā kreisajā pusē.
 5. Lai beigtu darbu vai mainītu profilu, telefonā atver **Profils** vai datorā nospied sava profila ikonu. Izvēlies **Izrakstīties**.
+
+## Mans profils un uzaicinājumi
+
+1. Atver **Profils**, ieraksti unikālu izdomātu vārdu un izvēlies vienu no astoņām ikonām. Spied **Saglabāt izmaiņas**. Turpmāk piesakies ar jauno vārdu un to pašu paroli.
+2. Sadaļā **Uzaicini grupā** spied **Izveidot saiti**, tad **Kopēt saiti**. Ja pārlūks liedz piekļuvi starpliktuvei, nokopē iezīmēto saiti manuāli.
+3. Nosūti saiti privāti vienam cilvēkam. Tā der vienai reģistrācijai 24 stundas. Izveidojot jaunu saiti, iepriekšējā zaudē spēku. Vietējā adrese 127.0.0.1 darbojas tikai tajā pašā datorā.
+4. Saņēmējs atver saiti, izvēlas vārdu, ikonu un 10–128 rakstzīmju paroli, tad spiež **Izveidot profilu**. Jauno dalībnieku var uzaicināt uz jauniem pasākumiem. Iepriekšējo pasākumu dalībnieku saraksti nemainās.
 
 ## Ideju saraksts
 
@@ -53,7 +60,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 ## Claude savienošana un pārbaude
 
 1. Kad lietotne ir publicēta, atver Claude sadaļu **Customize** un izvēlies **Connectors**. Spied **Add**, izvēlies **Custom** un pēc tam **Web**.
-2. Ievadi nosaukumu **PlanMingle** un publisko HTTPS adresi no T3 rindas V3. Tā beidzas ar `/mcp`. Spied **Continue**, pārbaudi autentifikācijas iestatījumus un pabeidz pieslēgšanu. PlanMingle publiskajiem lasīšanas rīkiem profila PIN nav vajadzīgs. Pārliecinies, ka savienotājs ir ieslēgts izvēlētajā sarunā. Skati arī [Claude savienotāju pamācību](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
+2. Ievadi nosaukumu **PlanMingle** un publisko HTTPS adresi no T3 rindas V3. Tā beidzas ar `/mcp`. Spied **Continue**, pārbaudi autentifikācijas iestatījumus un pabeidz pieslēgšanu. PlanMingle publiskajiem lasīšanas rīkiem profila parole nav vajadzīgs. Pārliecinies, ka savienotājs ir ieslēgts izvēlētajā sarunā. Skati arī [Claude savienotāju pamācību](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
 3. Vispirms atver pasākumu lapā un apskati datus. Tad uzdod jautājumu Claude. Ja Claude lūdz atļauju, pārbaudi rīka nosaukumu un atļauj lasīšanu.
 4. Salīdzini rīka atbildi ar lapu. Lai pārbaudītu izmaiņas, saglabā vēl vienas dalībnieces pieejamību un atkārto to pašu jautājumu, lūdzot rīku izsaukt vēlreiz.
 
@@ -69,7 +76,7 @@ Claude rīki datus tikai lasa. Ja pasākumiem sakrīt nosaukumi, norādi ID jeb 
 
 | Situācija | Rīcība |
 | --- | --- |
-| Nevar pieslēgties | Pārbaudi profilu un PIN. Pēc vairākiem kļūdainiem mēģinājumiem pagaidi un mēģini vēlreiz. |
+| Nevar pieslēgties | Pārbaudi vārdu un paroli. Pēc vairākiem kļūdainiem mēģinājumiem pagaidi un mēģini vēlreiz. |
 | Pasākums nav redzams | Pārbaudi profilu, notīri meklēšanu un noskaidro, vai organizatore tevi iekļāva sarakstā. |
 | Formā parādās kļūda | Izlabo norādīto lauku. Piemēram, nosaukumā ar atstarpēm vien nepietiek. |
 | Trūkst piemērotu ideju | Vispirms pievieno ideju vajadzīgajā pilsētā un kategorijā. Ja izvēlēti abi veidi, katrā vajag vismaz vienu ideju. Tad izveido pasākumu vēlreiz. |

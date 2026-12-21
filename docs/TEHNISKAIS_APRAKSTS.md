@@ -7,7 +7,7 @@ PlanMingle palīdz draugu grupai izvēlēties kopīgu laiku, aktivitāti un ēdi
 ```text
 Pārlūks ── HTTPS ──► FastAPI (app.py) ──► Jinja2 veidnes, CSS un JavaScript
                          │
-                         ├── sessions.py       profila sesija un PIN mēģinājumi
+                         ├── sessions.py       profila sesija un pieteikšanās mēģinājumi
                          ├── validation.py     ievades pārbaude serverī
                          │
 Claude ── HTTPS ──► /mcp │
@@ -22,19 +22,22 @@ Claude ── HTTPS ──► /mcp │
 
 Render palaiž vienu Python procesu. Pārlūks nosūta formas datus FastAPI. Serveris pārbauda sesiju un ievadi, izpilda parametrizētu SQL vaicājumu ar psycopg un atgriež HTML vai pāradresē uz atjaunināto lapu. Claude sūta MCP pieprasījumus tam pašam serverim. Lasīšanas rīki saņem datus no kopīgās funkcijas `database.detail`.
 
-Pēc PIN pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē, bet profila ID paliek serverī. Katrai formas iesniegšanai serveris salīdzina formas CSRF marķieri ar sesijā glabāto. Neveiksmīgi pieteikšanās mēģinājumi tiek ierobežoti gan pēc profila, gan IP adreses.
+Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē, bet profila ID paliek serverī. Katrai formas iesniegšanai serveris salīdzina formas CSRF marķieri ar sesijā glabāto. Neveiksmīgi pieteikšanās mēģinājumi tiek ierobežoti gan pēc profila, gan IP adreses.
 
 ## Datubāzes saites
 
 | Tabula | Saturs un saites |
 |---|---|
-| `users` | Profils, segvārds, avatārs un Argon2 PIN jaucējvērtība. |
+| `users` | Profils, segvārds, avatārs un Argon2 paroles jaucējvērtība laukā `pin_hash`. |
+| `invitations` | `inviter_id` norāda uz lietotāju. Glabā tikai saites koda SHA-256 jaucējvērtību un derīguma termiņu. |
 | `ideas` | Personīgās idejas. Lauks `user_id` norāda uz `users.id`. |
 | `events` | Pasākums, ilgums un gala izvēle. `created_by` norāda uz organizatores profilu. |
 | `event_participants` | Pāris `(event_id, user_id)` saista pasākumu un profilu. `submitted_at` parāda, vai pieejamība iesniegta. |
 | `availability` | Viena dalībnieces brīvā stunda. Atsauce uz dalību un stundas sākums kopā ir unikāli. |
 | `event_ideas` | Pasākuma ideju kopijas. `source_id` norāda uz sākotnējo ideju, kamēr tā pastāv. |
 | `votes` | Dalībnieces atbilde `liked`. Atslēgas ietver pasākuma ID, tāpēc nevar nobalsot par cita pasākuma ideju. |
+
+Katram profilam ir līdz vienai aktīvai saitei. Pārlūks nolasa kodu no URL fragmenta un nosūta to reģistrācijas formā. Serveris vienā transakcijā dzēš derīgu uzaicinājumu un izveido profilu. Ja vārds jau aizņemts, transakcija tiek atsaukta un saiti var izmantot vēlreiz.
 
 Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaicinātās dalībnieces un ideju kopijas pēc pilsētas un kategorijas. Ja kādā vajadzīgajā kategorijā trūkst ideju, serveris atsauc visu darbību. Personīgās idejas dzēšana kopijai iestata `source_id` vērtību `NULL`. Pasākuma vēsture saglabājas.
 
@@ -57,7 +60,7 @@ Katram rīkam ir viens parametrs `event` ar pasākuma ID vai nosaukumu. Vienādu
 | `find_best_dates` | Lai atrastu laiku visam pasākuma ilgumam | Labākos intervālus Rīgas laikā, pieejamo skaitu un gaidāmās atbildes |
 | `get_voting_results` | Lai salīdzinātu idejas | Līdz pilnam balsojumam tikai progresu, pēc tam vietas katrā izvēlētajā kategorijā, balsu skaitu un procentus |
 
-Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildēs nav PIN jaucējvērtību, sesiju, personīgo piezīmju vai individuālo balsu. Publiski redzamie dati paredzēti demonstrācijai.
+Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildēs nav paroļu jaucējvērtību, sesiju, personīgo piezīmju vai individuālo balsu. Publiski redzamie dati paredzēti demonstrācijai.
 
 ## Lokālā palaišana
 
@@ -83,4 +86,4 @@ Funkcija `database.demo_event` izmanto tikai lasāmu transakciju. Rīku atbildē
 
 Supabase projektā sagatavo shēmu un demonstrācijas datus tāpat kā lokāli. Render tīmekļa servisam piesaisti GitHub repozitoriju. Būvēšanas komanda ir `pip install -r requirements.txt`, palaišanas komanda ir `uvicorn app:app --host 0.0.0.0 --port $PORT`. Render vides mainīgajā `DATABASE_URL` glabā lietotnes lomas pieslēgumu. Claude pielāgotajam savienotājam izmanto publicētās HTTPS adreses ceļu `/mcp`. Pārbaudi, vai pēc izmaiņas lapā atkārtots Claude jautājums atspoguļo jaunos datus.
 
-Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vienā dienā. Sesijas un PIN mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.
+Versija paredzēta vienai demonstrācijas grupai. Izmanto tikai izdomātus datus. Pieejamības režģis aptver līdz 31 dienai, no 08.00 līdz 23.00 pēc Rīgas laika. Pasākuma ilgums ir 1–15 veselas stundas vienā dienā. Sesijas un pieteikšanās mēģinājumu skaitītāji glabājas viena procesa atmiņā. Pēc restarta jāpiesakās no jauna, bet PostgreSQL ieraksti saglabājas.
