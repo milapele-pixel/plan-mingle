@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from secrets import token_hex
 from contextlib import contextmanager
+from datetime import date
 from io import BytesIO
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
@@ -49,6 +50,8 @@ class FlowTests(unittest.TestCase):
 
     def setUp(self):
         self.client.cookies.clear()
+        # Esošo scenāriju datumi paliek derīgi arī tad, kad testus palaiž vēlāk.
+        self.today = self.enterContext(patch("validation.riga_today", return_value=date(2026, 12, 1)))
         # Testu atļaujam vienīgi lokālajai datubāzei.
         url = os.environ["DATABASE_URL"]
         self.assertIn(urlparse(url).hostname, ("127.0.0.1", "localhost"))
@@ -387,3 +390,35 @@ class FlowTests(unittest.TestCase):
         self.assertIn("02.07.27 · 10:00", self.client.get("/events").text)
         self.send(path + "/vote", 400, liked="0", idea_id=copy)
         self.assertEqual(database.event(1, eid)["status"], "confirmed")
+
+    def test_new_event_dates(self):
+        self.sign_in(1)
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        self.send("/ideas/save", **idea)
+        path = "/events/new"
+
+        def check_dates(page, day):
+            for name in ("start_date", "end_date"):
+                self.assertRegex(page.text, f'<input(?=[^>]*name="{name}")(?=[^>]*min="{day}")')
+
+        # Forma palikusi atvērta pāri gadumijai. POST jāpārbauda jaunais datums.
+        self.today.return_value = date(2026, 12, 31)
+        check_dates(self.client.get(path), "2026-12-31")
+        self.today.return_value = date(2027, 1, 1)
+        for mode in (dict(duration=3), dict(all_day="1")):
+            response = self.send(path, 400, **idea, **mode, start_date="2026-12-31",
+                                 end_date="2027-01-02", today="2026-12-31")
+            check_dates(response, "2027-01-01")
+            self.assertIn("Sākuma datums nedrīkst būt pagātnē", response.text)
+        self.assertEqual(database.events(1), [])
+
+        for mode in (dict(duration=3), dict(all_day="1")):
+            for day in ("2027-01-01", "2027-01-02"):
+                saved = self.send(path, **idea, **mode, start_date=day, end_date=day)
+                eid = int(saved.headers["location"].split("/")[-1])
+                row = database.event(1, eid)
+                self.assertEqual(row["start_date"].isoformat(), day)
+                self.assertEqual(row["duration"], mode.get("duration"))
+        self.today.return_value = date(2027, 1, 3)
+        self.assertEqual(len(database.events(1)), 4)
+        self.assertEqual(self.client.get(saved.headers["location"]).status_code, 200)

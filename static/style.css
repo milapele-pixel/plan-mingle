@@ -259,7 +259,8 @@ a.card:hover { box-shadow:0 0 0 2px var(--blue); text-decoration:none }
 .week,.dates { display:grid; grid-template-columns:repeat(7,1fr); align-items:center; text-align:center }
 .week { font-size:13px; color:var(--muted); margin:10px 0 }
 .dates button { min-height:42px; margin-block:2px; padding:0; color:var(--ink); background:white; font-size:15px }
-.dates button:hover,.dates button.inside { background:var(--tint); color:var(--blue); border-radius:0 }
+.dates button:disabled { background:#f4f6fa; color:#7b8292; opacity:1; cursor:not-allowed }
+.dates button:enabled:hover,.dates button.inside { background:var(--tint); color:var(--blue); border-radius:0 }
 .dates button[aria-current] { text-decoration:underline; text-underline-offset:5px }
 .dates button[aria-pressed=true] { background:var(--blue); color:white; border-radius:11px }
 [data-selection] { margin:15px 0; border-top:1px solid var(--line); padding-top:16px; font-weight:650; font-size:14px }

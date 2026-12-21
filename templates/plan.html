@@ -26,8 +26,8 @@
   <section class="panel editor" data-stage="2">
     <h2>Laiks un dalībnieces</h2>
     <div class="pair" data-dates>
-      <label>No<input type="date" name="start_date" value="{{ form.get('start_date') or '' }}" required></label>
-      <label>Līdz<input type="date" name="end_date" value="{{ form.get('end_date') or '' }}" required></label>
+      <label>No<input type="date" min="{{ today }}" name="start_date" value="{{ form.get('start_date') or '' }}" required></label>
+      <label>Līdz<input type="date" min="{{ today }}" name="end_date" value="{{ form.get('end_date') or '' }}" required></label>
     </div>
     <label data-open hidden>Datumu intervāls<span class="control">{{ icon('calendar') }}
       <button type="button" aria-haspopup="dialog">Izvēlies datumus</button>{{ icon('down') }}

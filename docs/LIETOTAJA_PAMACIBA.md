@@ -36,7 +36,7 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 1. Sākumā vai sadaļā **Pasākumi** spied **Plānot pasākumu**.
 2. Sadaļā **Par pasākumu** ievadi nosaukumu un pilsētu. Ja vēlies, pievieno aprakstu. Izvēlies aktivitāti, ēdināšanu vai abus veidus. Lietotne atlasīs atbilstošās idejas no visu dalībnieču sarakstiem.
 3. Telefonā spied **Turpināt**. Datorā laiku un dalībnieces redzēsi labajā pusē.
-4. Spied **Izvēlies datumus**. Ar bultiņām pārslēdz mēnešus, atzīmē pirmo un pēdējo dienu un spied **Saglabāt datumus**. Vienai dienai pietiek ar vienu nospiedienu. Intervāls kopā ar abām robežām drīkst aptvert līdz 31 dienai.
+4. Spied **Izvēlies datumus**. Jaunam pasākumam vari izvēlēties šodienu pēc Rīgas laika vai vēlāku datumu. Pagājušās dienas ir pelēkas un nav izvēlamas. Šodienas izvēli neietekmē pašreizējais pulksteņa laiks. Ar bultiņām pārslēdz mēnešus, atzīmē pirmo un pēdējo dienu un spied **Saglabāt datumus**. Vienai dienai pietiek ar vienu nospiedienu. Intervāls kopā ar abām robežām drīkst aptvert līdz 31 dienai.
 5. Izvēlies 1–15 stundas (sākumā 3) vai atzīmē **Visa diena**. Stundu izvēlne kļūs neaktīva. Noņemot atzīmi, atkal būs pieejams iepriekšējais ilgums. No datumu intervāla organizatore beigās izvēlēsies vienu dienu. Budžetu personai vari izlaist. Budžets palīdz salīdzināt izmaksas un neizslēdz dārgākas idejas.
 6. Atzīmē uzaicinātās dalībnieces. Zvaigznīte apzīmē tevi kā organizatori. Telefonā spied **Turpināt**, datorā **Pārbaudīt ielūgumu**.
 7. Pārbaudi ielūgumu. Lai labotu izvēli, izmanto zīmuļa pogu vai atgriezies iepriekšējā solī. Spied **Izveidot pasākumu**. Uzaicinātās tagad redz pasākumu savā profilā.

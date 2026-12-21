@@ -19,6 +19,7 @@ from starlette.formparsers import FormParser, MultiPartException, MultiPartParse
 import database
 import images
 import sessions
+import validation
 from validation import AVATARS, positive_id
 
 # Lokāli nolasa .env, Render izmanto serverī iestatītos mainīgos.
@@ -243,7 +244,7 @@ def delete_idea(request: Request, idea_id: int):
 
 @app.get("/events/new")
 def plan(request: Request):
-    return page(request, "plan")
+    return page(request, "plan", today=validation.riga_today().isoformat())
 
 
 @app.post("/events/new")
@@ -254,7 +255,7 @@ def create_event(request: Request):
     try:
         event_id = database.create_event(request.state.session.user_id, data)
     except ValueError as exc:
-        return page(request, "plan", str(exc), form=form)
+        return page(request, "plan", str(exc), form=form, today=validation.riga_today().isoformat())
     return redirect(f"/events/{event_id}")
 
 

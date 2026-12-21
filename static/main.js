@@ -284,16 +284,43 @@ function setupCalendar(form) {
   const apply = dialog.querySelector("[data-apply]");
   const dates = dialog.querySelector(".dates");
   const summary = dialog.querySelector("[data-selection]");
-  let first, last, month;
+  const previous = dialog.querySelector("[data-prev]");
+  const serverDate = start.min;
+  // Zviedru datuma formāts dod YYYY-MM-DD. Dienu nosaka Rīgas laiks.
+  const riga = new Intl.DateTimeFormat("sv-SE", { timeZone:"Europe/Riga" });
+  let first, last, month, today;
+  function refreshDate() {
+    const localDate = riga.format(new Date());
+    const current = localDate < serverDate ? serverDate : localDate;
+    if (today === current) return;
+    today = start.min = end.min = current;
+    if (start.value < today || end.value < start.value) {
+      dateButton.textContent = "Izvēlies datumus";
+    }
+    if (!dialog.open) return;
+    if (first < today) first = last = "";
+    if (month.toISOString().slice(0,7) < today.slice(0,7)) month = new Date(today.slice(0,7) + "-01");
+    draw();
+  }
+  // Atjaunojam robežu pusnaktī un pēc atgriešanās no citas cilnes.
+  function tick() {
+    refreshDate();
+    setTimeout(tick, 60000 - Date.now() % 60000);
+  }
+  tick();
+  document.addEventListener("visibilitychange", refreshDate);
+  window.addEventListener("pageshow", refreshDate);
   form.querySelector("[data-dates]").hidden = true;
-  start.required = end.required = false;
+  // Slēpto lauku kļūdas labojam kalendārā, nevis neredzamā pārlūka ievadē.
+  start.readOnly = end.readOnly = true;
   opener.hidden = false;
-  if (start.value && (!end.value || start.value <= end.value)) dateButton.textContent = displayRange(start.value, end.value);
+  if (start.value >= today && start.value <= end.value) dateButton.textContent = displayRange(start.value, end.value);
 
   function draw() {
     dialog.querySelector(".month strong").textContent = month.toLocaleDateString("lv-LV", {
       year:"numeric", month:"long", timeZone:"UTC"
     });
+    previous.disabled = month.toISOString().slice(0,7) <= today.slice(0,7);
     dates.replaceChildren();
     const day = new Date(month);
     // Pirmdiena ir pirmā nedēļas diena.
@@ -307,7 +334,8 @@ function setupCalendar(form) {
       button.setAttribute("aria-label", key);
       button.setAttribute("aria-pressed", String(key === first || key === last));
       if (key > first && key < last) button.classList.add("inside");
-      if (key === new Date().toISOString().slice(0,10)) button.setAttribute("aria-current", "date");
+      button.disabled = key < today;
+      if (key === today) button.setAttribute("aria-current", "date");
       dates.append(button);
       day.setUTCDate(day.getUTCDate()+1);
     }
@@ -321,7 +349,8 @@ function setupCalendar(form) {
 
   dates.addEventListener("click", event => {
     const key = event.target.dataset.key;
-    if (!key) return;
+    refreshDate();
+    if (!key || key < today) return;
     if (!first || last || key < first) {
       first = key;
       last = "";
@@ -332,21 +361,29 @@ function setupCalendar(form) {
 
   // Kamēr datumi nav apstiprināti, iepriekšējās formas vērtības paliek spēkā.
   dateButton.onclick = () => {
-    first = start.value;
-    last = end.value >= first ? end.value : "";
-    month = first ? new Date(first) : new Date();
+    refreshDate();
+    first = start.value >= today ? start.value : "";
+    last = first && end.value >= first ? end.value : "";
+    month = new Date(first || today);
     month.setUTCDate(1);
     draw();
     dialog.showModal();
   };
-  dialog.querySelector("[data-prev]").onclick = () => { month.setUTCMonth(month.getUTCMonth()-1); draw(); };
+  previous.onclick = () => { month.setUTCMonth(month.getUTCMonth()-1); draw(); };
   dialog.querySelector("[data-forward]").onclick = () => { month.setUTCMonth(month.getUTCMonth()+1); draw(); };
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   apply.onclick = () => {
+    refreshDate();
+    if (apply.disabled) return;
     start.value = first;
     end.value = last || first;
     dateButton.textContent = displayRange(start.value, end.value);
     dialog.close();
+  };
+  return () => {
+    refreshDate();
+    return start.value >= today && end.value >= start.value &&
+      Date.parse(end.value) - Date.parse(start.value) <= 30 * 86400000;
   };
 }
 
@@ -362,7 +399,7 @@ if (planner) {
   const cancel = planner.querySelector("[data-cancel]");
   const members = [...planner.querySelectorAll("[name=participant_ids]")];
   const chosen = () => members.filter(input => input.checked);
-  setupCalendar(planner);
+  const validDates = setupCalendar(planner);
 
   // Atspējojot lauku, saglabājam iepriekš izvēlēto stundu skaitu.
   function syncDuration() {
@@ -419,7 +456,7 @@ if (planner) {
       }
     }
     if (small.matches && planner.dataset.step === "1") return step(2);
-    if (!fields.start_date.value || !fields.end_date.value || fields.start_date.value > fields.end_date.value) {
+    if (!validDates()) {
       planner.querySelector("[data-open] button").click();
       return;
     }
@@ -429,6 +466,10 @@ if (planner) {
     if (planner.dataset.step !== "3") {
       event.preventDefault();
       next.click();
+    } else if (!validDates()) {
+      event.preventDefault();
+      step(2);
+      planner.querySelector("[data-open] button").click();
     }
   };
   planner.querySelector("[data-edit]").onclick = () => step(2);

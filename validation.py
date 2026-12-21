@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from unicodedata import normalize
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import images
 
@@ -90,6 +91,11 @@ def positive_id(value):
     raise ValueError("Pārbaudi izvēlēto ierakstu.")
 
 
+# Servera atrašanās vieta nedrīkst mainīt Rīgas kalendāra dienu.
+def riga_today():
+    return datetime.now(ZoneInfo("Europe/Riga")).date()
+
+
 # Kalendārā iekļaujam abas robeždienas.
 def event(data):
     result = common(data, ("activity", "food", "both"))
@@ -98,6 +104,8 @@ def event(data):
         end = date.fromisoformat(str(data.get("end_date")))
     except ValueError:
         raise ValueError("Norādi sākuma un beigu datumu.") from None
+    if start < riga_today():
+        raise ValueError("Sākuma datums nedrīkst būt pagātnē. Izvēlies šodienu vai vēlāku datumu.")
     if start > end:
         raise ValueError("Beigu datums nedrīkst būt pirms sākuma datuma.")
     if (end - start).days >= 31:

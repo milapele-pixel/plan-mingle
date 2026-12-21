@@ -2,6 +2,7 @@
 
 import unittest
 from datetime import date, datetime
+from unittest.mock import patch
 
 import matching
 import validation
@@ -9,6 +10,7 @@ import validation
 
 class LogicTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("validation.riga_today", return_value=date(2027, 1, 2)))
         # Divu stundu pasākums vienā dienā.
         self.row = dict(start_date=date(2027, 1, 2), end_date=date(2027, 1, 2), duration=2)
         self.people = [dict(id=1, nickname="Līva", submitted=True),
@@ -71,6 +73,19 @@ class LogicTests(unittest.TestCase):
             validation.idea(data | dict(url="javascript:alert(1)"))
         with self.assertRaises(ValueError):
             validation.slot("2027-01-02T22:00", self.row, 2)
+
+
+class RigaDateTests(unittest.TestCase):
+    def test_midnight_in_riga(self):
+        # Ziemā Rīgas pusnakts ir 22.00 UTC, vasarā 21.00 UTC.
+        for utc, expected in (("2026-12-31T21:59:59Z", "2026-12-31"),
+                              ("2026-12-31T22:00:00Z", "2027-01-01"),
+                              ("2027-06-30T20:59:59Z", "2027-06-30"),
+                              ("2027-06-30T21:00:00Z", "2027-07-01")):
+            with self.subTest(utc=utc), patch("validation.datetime") as clock:
+                instant = datetime.fromisoformat(utc)
+                clock.now.side_effect = lambda zone: instant.astimezone(zone)
+                self.assertEqual(validation.riga_today().isoformat(), expected)
 
 
 if __name__ == "__main__":
