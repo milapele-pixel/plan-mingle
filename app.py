@@ -1,0 +1,260 @@
+"""FastAPI saņem pieprasījumu, nolasa datus un aizpilda HTML veidni."""
+import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from secrets import compare_digest
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+import psycopg
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.datastructures import FormData
+
+import database
+import sessions
+from validation import positive_id
+
+# Lokāli nolasa .env, Render izmanto serverī iestatītos mainīgos.
+load_dotenv()
+from mcp_server import mcp
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Vienā procesā palaižam gan tīmekļa lapu, gan lasīšanas rīkus.
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+templates = Jinja2Templates(directory="templates")
+app.mount("/static", StaticFiles(directory="static"))
+app.mount("/mcp", mcp.streamable_http_app())
+secure = bool(os.getenv("RENDER_EXTERNAL_HOSTNAME"))
+
+
+def redirect(path):
+    # Pēc formas iesniegšanas pārlūks atver lapu no jauna bez atkārtota POST.
+    return RedirectResponse(path, status_code=303)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.middleware("http")
+async def check_session(request: Request, call_next):
+    # MCP ir atsevišķs protokols. Profila sesiju vajag tikai lapas formām.
+    path = request.url.path
+    if path == "/mcp":
+        request.scope["path"] = "/mcp/"
+        request.scope["raw_path"] = b"/mcp/"
+    if path.startswith(("/static/", "/mcp/")) or path in ("/mcp", "/health"):
+        return await call_next(request)
+
+    key = request.cookies.get("pm")
+    session = sessions.current(key)
+    cookie = None
+    if path != "/login" and (not session or not session.user_id):
+        # Atceramies tikai pasākuma numuru, arī tad, ja PIN lapa jau bija atvērta.
+        number = path.removeprefix("/events/")
+        target = f"?event={number}" if number.isdigit() else ""
+        return redirect("/login" + target)
+    if not session:
+        if request.method != "GET":
+            return redirect("/login")
+        cookie = PlainTextResponse()
+        session = sessions.replace(cookie, key, None, secure)
+
+    request.state.session = session
+    if request.method == "POST":
+        # Formas marķierim jāsakrīt ar šajā sesijā izveidoto.
+        body = await request.body()
+        if len(body) > 65536:
+            return PlainTextResponse("Forma ir pārāk liela.", 413)
+        form = await request.form(max_files=0)
+        if not compare_digest(form.get("csrf", "").encode(), session.csrf.encode()):
+            return PlainTextResponse("Atjauno lapu un mēģini vēlreiz.", 403)
+        request.state.form = form
+
+    response = await call_next(request)
+    if cookie is not None:
+        response.headers["set-cookie"] = cookie.headers["set-cookie"]
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' https: http:; style-src 'self' 'unsafe-inline'; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    )
+    return response
+
+
+def page(request, template, error="", **data):
+    # Šie lauki ir pieejami visām veidnēm, arī navigācijai.
+    session = request.state.session
+    people = database.users()
+    user = next((p for p in people if p["id"] == session.user_id), None)
+    context = dict(user=user, users=people, csrf=session.csrf, error=error,
+                   form=FormData(), q="", category="", edit_id=None, vote_index=None)
+    context.update(data)
+    return templates.TemplateResponse(request=request, name=template + ".html",
+                                      context=context, status_code=400 if error else 200)
+
+
+@app.get("/login")
+def login_page(request: Request):
+    return page(request, "login", next_event=request.query_params.get("event", ""))
+
+
+@app.post("/login")
+def login(request: Request):
+    # Profila ID lietojam tikai pēc PIN pārbaudes.
+    form = request.state.form
+    ip = request.client.host if request.client else "local"
+    uid = positive_id(form.get("user_id"))
+    if not sessions.allowed(ip, uid):
+        return PlainTextResponse("Pārāk daudz mēģinājumu. Pagaidi piecas minūtes.", 429)
+    if not database.authenticate(uid, form.get("pin", "")):
+        return page(request, "login", "Pārbaudi profilu un PIN.", form=form,
+                    next_event=form.get("next_event", ""))
+    sessions.success(ip, uid)
+    event = form.get("next_event", "")
+    response = redirect("/events/" + event if event.isdigit() else "/")
+    sessions.replace(response, request.cookies.get("pm"), uid, secure)
+    return response
+
+
+@app.post("/logout")
+def logout(request: Request):
+    # Dzēšam gan servera sesiju, gan pārlūka sīkdatni.
+    sessions.logout(request.cookies.get("pm"))
+    response = redirect("/login")
+    response.delete_cookie("pm")
+    return response
+
+
+@app.get("/profile")
+def profile(request: Request):
+    return page(request, "profile")
+
+
+@app.get("/")
+@app.get("/events")
+def home(request: Request, q: str = ""):
+    # Sesijas ID nodrošina, ka sarakstā ir tikai mani pasākumi.
+    rows = database.events(request.state.session.user_id, q)
+    return page(request, "home", events=rows, q=q)
+
+
+@app.get("/ideas")
+def ideas(request: Request, q: str = "", category: str = "", edit_id: int | None = None):
+    rows = database.ideas(request.state.session.user_id, q, category)
+    return page(request, "ideas", ideas=rows, q=q, category=category, edit_id=edit_id)
+
+
+@app.post("/ideas/save")
+def save_idea(request: Request):
+    # Ja nav idejas ID, izveidojam jaunu ierakstu. Citādi labojam esošo.
+    form = request.state.form
+    uid = request.state.session.user_id
+    try:
+        idea_id = positive_id(form["idea_id"]) if form.get("idea_id") else None
+        database.save_idea(uid, idea_id, form)
+    except ValueError as exc:
+        return page(request, "ideas", str(exc), form=form, ideas=database.ideas(uid))
+    return redirect("/ideas")
+
+
+@app.post("/ideas/{idea_id}/delete")
+def delete_idea(request: Request, idea_id: int):
+    database.delete_idea(request.state.session.user_id, positive_id(idea_id))
+    return redirect("/ideas")
+
+
+@app.get("/events/new")
+def plan(request: Request):
+    return page(request, "plan")
+
+
+@app.post("/events/new")
+def create_event(request: Request):
+    # Vairākas atzīmētas dalībnieces veido sarakstu ar vienu lauka nosaukumu.
+    form = request.state.form
+    data = dict(form, participant_ids=form.getlist("participant_ids"))
+    try:
+        event_id = database.create_event(request.state.session.user_id, data)
+    except ValueError as exc:
+        return page(request, "plan", str(exc), form=form)
+    return redirect(f"/events/{event_id}")
+
+
+def calendar_url(event):
+    # Google saņem UTC laiku, tāpēc vasarā un ziemā nobīde var atšķirties.
+    if event["status"] != "confirmed":
+        return None
+    local = datetime.fromisoformat(event["start_at"]).replace(tzinfo=ZoneInfo("Europe/Riga"))
+    start = local.astimezone(timezone.utc)
+    end = start + timedelta(hours=event["duration"])
+    chosen = [i for i in event["ideas"] if i["id"] in (event["activity_id"], event["food_id"])]
+    details = [event["description"]] + [f"{i['title']} {i['url']}" for i in chosen]
+    params = dict(action="TEMPLATE", text=event["title"], location=event["city"],
+                  dates=f"{start:%Y%m%dT%H%M%SZ}/{end:%Y%m%dT%H%M%SZ}",
+                  details="\n".join(details), ctz="Europe/Riga")
+    return "https://calendar.google.com/calendar/render?" + urlencode(params)
+
+
+@app.get("/events/{event_id}")
+def event_page(request: Request, event_id: int, vote_index: int | None = None):
+    event = database.event(request.state.session.user_id, positive_id(event_id))
+    return page(request, "event", event=event, calendar_url=calendar_url(event), vote_index=vote_index)
+
+
+@app.post("/events/{event_id}/{action}")
+def change_event(request: Request, event_id: int, action: str):
+    # Katrai pogai sava darbība. Atļaujas atkārtoti pārbauda datubāzes funkcija.
+    uid = request.state.session.user_id
+    form = request.state.form
+    event_id = positive_id(event_id)
+    path = f"/events/{event_id}"
+    try:
+        if action == "availability":
+            database.save_availability(uid, event_id, form.getlist("slots"))
+        elif action == "vote":
+            liked = {"1": True, "0": False}.get(form.get("liked"))
+            database.vote(uid, event_id, positive_id(form.get("idea_id")), liked)
+        elif action == "confirm":
+            database.confirm(uid, event_id, form)
+            return redirect(path)
+        else:
+            return PlainTextResponse("Darbība nav atrasta.", 404)
+    except ValueError as exc:
+        event = database.event(uid, event_id)
+        return page(request, "event", str(exc), event=event, calendar_url=calendar_url(event), form=form)
+    event = database.event(uid, event_id)
+    return redirect(path + ("#results" if event["complete"] else "#vote"))
+
+
+# Neizpaužam tehniskus datubāzes paziņojumus vai savienojuma informāciju.
+@app.exception_handler(psycopg.Error)
+async def unavailable(request, exc):
+    return PlainTextResponse("Datus neizdevās saglabāt vai nolasīt. Mēģini vēlreiz.", 503)
+
+
+@app.exception_handler(PermissionError)
+async def forbidden(request, exc):
+    return PlainTextResponse(str(exc), 403)
+
+
+@app.exception_handler(LookupError)
+async def missing(request, exc):
+    return PlainTextResponse("Ieraksts nav atrasts.", 404)
+
+
+@app.exception_handler(ValueError)
+async def invalid(request, exc):
+    return PlainTextResponse(str(exc), 400)
