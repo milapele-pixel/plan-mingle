@@ -19,6 +19,15 @@ PlanMingle palīdz draudzenēm atrast kopīgu laiku un izvēlēties, ko darīt u
 3. Nosūti saiti privāti vienam cilvēkam. Tā der vienai reģistrācijai 24 stundas. Nospiežot **Izveidot jaunu saiti**, tava iepriekšējā saite zaudē spēku. Vietējā adrese 127.0.0.1 darbojas tikai tajā pašā datorā.
 4. Saņēmējs atver saiti, izvēlas vārdu, ikonu un 6–128 rakstzīmju paroli, tad spiež **Izveidot profilu**. Pēc reģistrācijas atveras jaunais profils. Lai jaunā dalībniece piedalītos pasākumā, atzīmē viņu, veidojot jaunu pasākumu. Iepriekšējo pasākumu dalībnieču saraksti nemainās.
 
+## Sava profila dzēšana
+
+Dzēst vari tikai savu profilu. Ja tas ir pēdējais profils grupā vai ir saistīts ar kādu pasākumu, arī vēsturē, lietotne dzēšanu neatļauj.
+
+1. Atver **Mans profils** un izvērs sadaļu **Dzēst manu profilu**. Pārbaudi parādīto vārdu.
+2. **Dzēšana ir neatgriezeniska.** Kopā ar profilu pazudīs visas tavas personīgās idejas, fotoattēli un izveidotā uzaicinājuma saite. Ja vēlies tikai beigt darbu, izvēlies **Izrakstīties**.
+3. Ievadi pašreizējo paroli, atzīmē **Apstiprinu sava profila dzēšanu** un spied **Neatgriezeniski dzēst profilu**.
+4. Pēc dzēšanas visās ierīcēs tiksi izrakstīta. Pieslēgšanās lapā redzēsi **Profils izdzēsts.** Ja dzēšana neizdosies, izlasi kļūdas paziņojumu lapas augšā.
+
 ## Ideju saraksts
 
 1. Atver **Manas idejas** un spied **Pievienot ideju**.

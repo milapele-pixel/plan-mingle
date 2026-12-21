@@ -110,6 +110,7 @@ GRANT USAGE ON SCHEMA planmingle TO planmingle_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA planmingle TO planmingle_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA planmingle TO planmingle_app;
 GRANT INSERT (nickname,avatar,pin_hash), UPDATE (nickname,avatar) ON users TO planmingle_app;
+GRANT DELETE ON TABLE planmingle.users TO planmingle_app;
 GRANT INSERT, DELETE, UPDATE (token_hash,expires_at) ON invitations TO planmingle_app;
 GRANT INSERT, UPDATE, DELETE ON ideas, availability TO planmingle_app;
 GRANT INSERT ON events, event_participants, event_ideas, votes TO planmingle_app;

@@ -34,15 +34,24 @@ def replace(response, old_key, user_id, secure):
         sessions.pop(old_key, None)
         if len(sessions) >= 5000:
             sessions.pop(next(iter(sessions)))
-        sessions[key] = Session(user_id)
+        session = Session(user_id)
+        sessions[key] = session
     response.set_cookie("pm", key, httponly=True, secure=secure,
                         samesite="lax", max_age=LIFETIME)
-    return sessions[key]
+    return session
 
 
 def logout(key):
     with lock:
         sessions.pop(key, None)
+
+
+def revoke_user(uid):
+    # Pēc profila dzēšanas aizveram arī sesijas citos logos un ierīcēs.
+    with lock:
+        for key in list(sessions):
+            if sessions[key].user_id == uid:
+                del sessions[key]
 
 
 def allowed(ip, uid):

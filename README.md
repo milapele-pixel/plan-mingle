@@ -30,7 +30,7 @@ Ja demonstrācijas datubāze jau sagatavota, vajadzīgs tikai `DATABASE_URL` lok
 .\.venv\Scripts\python.exe -m uvicorn app:app --reload
 ```
 
-Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Esošai datubāzei bez visas dienas atbalsta izpildi `migrations/002_all_day.sql`. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
+Ja atjaunini agrāku datubāzi bez uzaicinājumiem, vienreiz ar tabulu īpašnieka tiesībām izpildi `migrations/001_profiles.sql`. Esošai datubāzei bez visas dienas atbalsta izpildi `migrations/002_all_day.sql`. Esošā datubāzē pirms profila dzēšanas iespējošanas tabulas īpašnieks izpilda [003_delete_profile.sql](migrations/003_delete_profile.sql). Šī migrācija piešķir lietotnes lomai dzēšanas tiesību tabulai `planmingle.users`. Tā pati datus nemaina. Jaunai datubāzei pietiek ar aktuālo `schema.sql`.
 
 Pārejot uz versiju ar foto pievienošanu, atkārtoti instalē pakotnes no `requirements.txt`. Attēli izmanto esošās datubāzes teksta kolonnas. Atsevišķa migrācija vai failu glabātuve tiem nav vajadzīga.
 

@@ -10,6 +10,7 @@
     {{ brand() }}
     {% block account %}
     <header><h2>Pieslēgties</h2><p>Ievadi savu vārdu un paroli.</p></header>
+    {% if deleted|default(false) %}<p role="status" class="hint">Profils izdzēsts.</p>{% endif %}
     <form method="post" action="/login" id="login" class="stack">
       {{ token() }}
       <input type="hidden" name="next_event" value="{{ next_event|default('') }}">

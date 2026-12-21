@@ -422,3 +422,104 @@ class FlowTests(unittest.TestCase):
         self.today.return_value = date(2027, 1, 3)
         self.assertEqual(len(database.events(1)), 4)
         self.assertEqual(self.client.get(saved.headers["location"]).status_code, 200)
+
+    def test_delete_own_profile(self):
+        import sessions
+
+        self.sign_in(4)
+        other = self.client.cookies.get("pm")
+        self.client.cookies.clear()
+        self.sign_in(1)
+        earlier = self.client.cookies.get("pm")
+        self.client.cookies.clear()
+        self.sign_in(1)
+        current = self.client.cookies.get("pm")
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        database.save_idea(1, None, idea)
+        database.save_idea(4, None, idea)
+        token = database.create_invite(1)
+        self.send("/profile", nickname="Zīle", avatar="2")
+        self.assertEqual(len(database.ideas(1)), 1)
+
+        path = "/profile/delete"
+        data = dict(confirm="1", password=self.passwords[1], user_id=4, nickname="Liene")
+        self.assertEqual(self.client.post(path, data=data).status_code, 403)
+        self.send(path, 400, **(data | dict(confirm="0")))
+        self.send(path, 400, **(data | dict(password=self.passwords[4])))
+        self.assertTrue(database.user_exists(1))
+        self.assertEqual(len(database.ideas(1)), 1)
+
+        # Serverim jāizmanto sesijas ID, arī ja formā atsūtīts cits ID un vārds.
+        self.assertEqual(self.send(path, **data).headers["location"], "/login?deleted=1")
+        self.assertFalse(database.user_exists(1))
+        self.assertIsNone(database.authenticate("Zīle", self.passwords[1]))
+        self.assertEqual(database.ideas(1), [])
+        self.assertEqual(len(database.ideas(4)), 1)
+        self.assertEqual(database.users(), [dict(id=4, nickname="Liene", avatar="4")])
+        self.assertEqual(sessions.current(other).user_id, 4)
+        for key in (earlier, current):
+            self.assertIsNone(sessions.current(key))
+            self.client.cookies.clear()
+            self.client.cookies.set("pm", key)
+            self.assertEqual(self.client.get("/profile").headers["location"], "/login")
+        with self.assertRaises(ValueError):
+            database.register(token, "Liepa", "1", token_hex(12))
+        with self.assertRaises(PermissionError):
+            database.delete_profile(1, self.passwords[1])
+        with self.assertRaises(PermissionError):
+            database.create_invite(1)
+        with self.assertRaises(PermissionError):
+            database.save_idea(1, None, idea)
+
+    def test_profile_linked_to_event(self):
+        idea = dict(city="Testpils", category="activity", title="Pikniks")
+        database.save_idea(4, None, idea)
+        day = "2027-01-02"
+        eid = database.create_event(1, dict(idea, participant_ids=[4], all_day="1",
+                                            start_date=day, end_date=day))
+        copy = database.event(1, eid)["ideas"][0]
+        for uid in (1, 4):
+            with self.assertRaisesRegex(ValueError, "pasākumu"):
+                database.delete_profile(uid, self.passwords[uid])
+            database.save_availability(uid, eid, [day])
+            database.vote(uid, eid, copy["id"], True)
+        database.confirm(1, eid, dict(start_at=day, activity_id=copy["id"]))
+        with self.assertRaisesRegex(ValueError, "pasākumu"):
+            database.delete_profile(4, self.passwords[4])
+        self.assertEqual(database.event(1, eid)["ideas"][0], dict(copy, liked=True))
+        self.assertEqual(len(database.ideas(4)), 1)
+
+    def test_delete_profile_rollback_and_migration(self):
+        # Tikai šajā nejauši nosauktajā shēmā atveidojam iepriekšējās tiesības.
+        database.save_idea(1, None, dict(city="Testpils", category="activity", title="Pikniks"))
+        with database.connection() as db:
+            schema = db.execute("SELECT current_schema() AS name").fetchone()["name"]
+        self.assertRegex(schema, r"^test_[0-9a-f]{16}$")
+        with psycopg.connect(os.environ["ADMIN_DATABASE_URL"]) as db:
+            db.execute(sql.SQL("REVOKE DELETE ON TABLE {}.users FROM planmingle_app")
+                       .format(sql.Identifier(schema)))
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            database.delete_profile(1, self.passwords[1])
+        self.assertTrue(database.user_exists(1))
+        self.assertEqual(len(database.ideas(1)), 1)
+        migration = Path("migrations/003_delete_profile.sql").read_text(encoding="utf-8")
+        with psycopg.connect(os.environ["ADMIN_DATABASE_URL"]) as db:
+            db.execute(re.sub(r"\bplanmingle\b", schema, migration))
+        database.delete_profile(1, self.passwords[1])
+        self.assertFalse(database.user_exists(1))
+        self.assertEqual(database.ideas(1), [])
+
+    def test_keep_last_profile(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def remove(uid):
+            try:
+                database.delete_profile(uid, self.passwords[uid])
+                return True
+            except ValueError as exc:
+                self.assertIn("Pēdējo", str(exc))
+                return False
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertCountEqual(list(pool.map(remove, [1, 4])), [True, False])
+        self.assertEqual(len(database.users()), 1)

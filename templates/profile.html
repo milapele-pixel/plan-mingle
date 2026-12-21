@@ -32,6 +32,21 @@
       <a class="button plain" href="/ideas">{{ icon('idea') }} Manas idejas</a>
       <form action="/logout" method="post">{{ token() }}<button class="soft">Izrakstīties</button></form>
     </div>
+    <details class="panel delete-profile"{% if delete_error|default(false) %} open{% endif %}>
+      <summary>Dzēst manu profilu</summary>
+      <form method="post" action="/profile/delete" class="stack">
+        {{ token() }}
+        <p><strong>Šo darbību nevar atsaukt.</strong> Izdzēsīsi savu profilu “{{ user.nickname }}”, personīgās idejas, fotoattēlus un izveidoto uzaicinājuma saiti. Visās ierīcēs tiksi izrakstīta.</p>
+        <p>Profilu nevar dzēst, ja tas saistīts ar kādu pasākumu, arī vēsturē, vai ir pēdējais profils grupā.</p>
+        <label>Pašreizējā parole
+          <input type="password" name="password" required autocomplete="current-password" maxlength="128">
+        </label>
+        <label class="row"><input type="checkbox" name="confirm" value="1" required>
+          <span>Apstiprinu sava profila dzēšanu.</span>
+        </label>
+        <button type="submit">{{ icon('trash') }} Neatgriezeniski dzēst profilu</button>
+      </form>
+    </details>
   </div>
 </div>
 {% endblock %}

@@ -114,6 +114,11 @@ legend { margin-bottom:7px }
 .account-grid { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:start; max-width:970px }
 .account-grid h2 .icon,.account-grid [role=status] { color:var(--blue) }
 .account-grid>form>.row .avatar { width:48px; height:48px }
+.delete-profile summary { color:#a0261b; font-weight:700; cursor:pointer }
+.delete-profile form { margin-top:16px }
+.delete-profile .row { flex-wrap:nowrap; cursor:pointer }
+.delete-profile button { background:#a0261b; padding-inline:12px }
+.delete-profile button:hover { background:#821b12 }
 .avatar-list { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; padding:6px 0 }
 .avatar-list label { position:relative; cursor:pointer; margin:auto }
 .avatar-list input,.invitees input,.options input { opacity:0; position:absolute; margin:0 }

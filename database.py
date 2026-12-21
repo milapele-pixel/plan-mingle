@@ -55,7 +55,9 @@ def update_profile(uid, nickname, avatar):
     name, icon = validation.profile(nickname, avatar)
     try:
         with connection() as db:
-            db.execute("UPDATE users SET nickname=%s, avatar=%s WHERE id=%s", (name, icon, uid))
+            changed = db.execute("UPDATE users SET nickname=%s, avatar=%s WHERE id=%s", (name, icon, uid))
+            if not changed.rowcount:
+                raise PermissionError("Profils vairs nav pieejams.")
     except psycopg.errors.UniqueViolation:
         raise ValueError("Šis vārds jau ir aizņemts. Izvēlies citu.") from None
 
@@ -64,6 +66,7 @@ def update_profile(uid, nickname, avatar):
 def create_invite(uid):
     token = token_urlsafe(32)
     with connection() as db:
+        _lock_user(db, uid)
         db.execute("""
             INSERT INTO invitations (inviter_id,token_hash,expires_at)
             VALUES (%s,%s,now() + interval '24 hours')
@@ -111,6 +114,7 @@ def ideas(user_id, q="", category=""):
 def save_idea(user_id, idea_id, data):
     params = dict(validation.idea(data), user_id=user_id, id=idea_id)
     with connection() as db:
+        _lock_user(db, user_id)
         if idea_id is None:
             row = db.execute("""
                 INSERT INTO ideas(user_id,title,city,category,url,image_url,price,note)
@@ -142,6 +146,11 @@ def create_event(user_id, data):
     members = {validation.positive_id(v) for v in data.get("participant_ids", [])}
     members.add(user_id)
     with connection() as db:
+        # Līdz pasākuma saglabāšanai dalībnieču profilus nedrīkst izdzēst.
+        selected = db.execute("SELECT id FROM users WHERE id=ANY(%s) ORDER BY id FOR KEY SHARE",
+                              (list(members),)).fetchall()
+        if len(selected) != len(members):
+            raise ValueError("Pārbaudi dalībnieču izvēli.")
         eid = db.execute("""
             INSERT INTO events(created_by,title,city,category,description,start_date,end_date,duration,budget)
             VALUES (%(created_by)s,%(title)s,%(city)s,%(category)s,%(description)s,%(start_date)s,
@@ -379,3 +388,43 @@ def _report_database_errors():
     except psycopg.Error as error:
         logging.getLogger(__name__).error("PlanMingle DB: %s", _error_category(error))
         raise
+
+
+def user_exists(uid):
+    with connection() as db:
+        return db.execute("SELECT 1 FROM users WHERE id=%s", (uid,)).fetchone() is not None
+
+
+def _lock_user(db, uid):
+    # Sesijas pārbaudes brīdī profils vēl varēja būt pieejams.
+    if not db.execute("SELECT id FROM users WHERE id=%s FOR KEY SHARE", (uid,)).fetchone():
+        raise PermissionError("Profils vairs nav pieejams.")
+
+
+def delete_profile(uid, password):
+    with connection() as db:
+        row = db.execute("SELECT pin_hash FROM users WHERE id=%s", (uid,)).fetchone()
+        if not row:
+            raise PermissionError("Profils vairs nav pieejams.")
+        if not password or len(password) > 128:
+            raise ValueError("Pārbaudi pašreizējo paroli.")
+        try:
+            hasher.verify(row["pin_hash"], password)
+        except VerificationError:
+            raise ValueError("Pārbaudi pašreizējo paroli.") from None
+
+        # Divi vienlaicīgi pieprasījumi nedrīkst izdzēst abus pēdējos profilus.
+        profiles = db.execute("SELECT id FROM users ORDER BY id FOR UPDATE").fetchall()
+        if not any(profile["id"] == uid for profile in profiles):
+            raise PermissionError("Profils vairs nav pieejams.")
+        if len(profiles) == 1:
+            raise ValueError("Pēdējo grupas profilu nevar izdzēst.")
+        linked = db.execute("""
+            SELECT 1 FROM events WHERE created_by=%s
+            UNION ALL SELECT 1 FROM event_participants WHERE user_id=%s LIMIT 1
+        """, (uid, uid)).fetchone()
+        if linked:
+            raise ValueError("Profilu nevar izdzēst, jo tas ir saistīts ar pasākumu.")
+        # Abas darbības ir vienā transakcijā. Uzaicinājumu noņem ON DELETE CASCADE.
+        db.execute("DELETE FROM ideas WHERE user_id=%s", (uid,))
+        db.execute("DELETE FROM users WHERE id=%s", (uid,))

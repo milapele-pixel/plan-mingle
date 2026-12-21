@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -74,6 +75,15 @@ async def check_session(request: Request, call_next):
 
     key = request.cookies.get("pm")
     session = sessions.current(key)
+    # Arī citā logā vai servera procesā dzēsts profils vairs nedrīkst darboties.
+    if session and session.user_id:
+        try:
+            exists = await run_in_threadpool(database.user_exists, session.user_id)
+        except psycopg.Error as exc:
+            return await unavailable(request, exc)
+        if not exists:
+            sessions.revoke_user(session.user_id)
+            session = None
     cookie = None
     if path not in ("/login", "/join") and (not session or not session.user_id):
         # Pirms pieteikšanās atceramies tikai pasākuma numuru.
@@ -131,7 +141,8 @@ def page(request, template, error="", **data):
 
 @app.get("/login")
 def login_page(request: Request):
-    return page(request, "login", next_event=request.query_params.get("event", ""))
+    return page(request, "login", next_event=request.query_params.get("event", ""),
+                deleted=request.query_params.get("deleted") == "1")
 
 
 @app.post("/login")
@@ -184,6 +195,28 @@ def save_profile(request: Request):
 def invite(request: Request):
     token = database.create_invite(request.state.session.user_id)
     return page(request, "profile", invite_token=token)
+
+
+@app.post("/profile/delete")
+def delete_profile(request: Request):
+    # Profila ID vienmēr ņemam no sesijas. Forma drīkst apstiprināt tikai savu dzēšanu.
+    uid = request.state.session.user_id
+    form = request.state.form
+    if form.get("confirm") != "1":
+        return page(request, "profile", "Apstiprini sava profila dzēšanu.", delete_error=True)
+    ip = request.client.host if request.client else "local"
+    account = ("delete", uid)
+    if not sessions.allowed(ip, account):
+        return PlainTextResponse("Pārāk daudz mēģinājumu. Pagaidi piecas minūtes.", 429)
+    try:
+        database.delete_profile(uid, form.get("password", ""))
+    except ValueError as exc:
+        return page(request, "profile", str(exc), delete_error=True)
+    sessions.success(ip, account)
+    sessions.revoke_user(uid)
+    response = redirect("/login?deleted=1")
+    response.delete_cookie("pm")
+    return response
 
 
 @app.get("/join")

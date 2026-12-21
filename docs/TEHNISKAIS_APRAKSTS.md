@@ -25,6 +25,7 @@ Viens Python process apkalpo gan FastAPI lapas, gan FastMCP rīkus. Pārlūks no
 
 | Lapas darbība | HTTP pieprasījums | Servera darbība |
 |---|---|---|
+| Dzēst savu profilu | `POST /profile/delete` | `app.delete_profile` izmanto ID no sesijas. Vajag CSRF marķieri, apstiprinājumu un pašreizējo paroli. `sessions.allowed` ierobežo mēģinājumus pēc profila ID un IP adreses. |
 | Meklēt savus pasākumus | `GET /events?q=Rīga` | `database.events` atlasa dalībnieces pasākumus pēc nosaukuma vai pilsētas. |
 | Atvērt pasākumu | `GET /events/{event_id}` | `database.event` pārbauda dalību un nolasa pasākumu. |
 | Pievienot vai labot ideju | `POST /ideas/save` | `database.save_idea` pārbauda ievadi ar `validation.idea`. Labojot ideju, SQL pārbauda idejas ID no formas un īpašnieces ID no sesijas. |
@@ -35,6 +36,8 @@ Viens Python process apkalpo gan FastAPI lapas, gan FastMCP rīkus. Pārlūks no
 Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pārlūks to saņem sīkdatnē ar `HttpOnly` un `SameSite=Lax`, Render vidē arī ar `Secure`. Profila ID paliek serverī. Sesija ir derīga līdz astoņām stundām. Katrai iesniegtajai formai `app.check_session` salīdzina CSRF marķieri ar sesijā glabāto. Funkcija `sessions.allowed` ierobežo pieteikšanās mēģinājumus piecu minūšu intervālā pēc profila vārda un IP adreses.
 
 ## Datubāzes saites
+
+Primārā atslēga (PK) identificē vienu ierakstu. Piemēram, `users.id` norāda uz vienu profilu. Ārējā atslēga (FK) `ideas.user_id` atsaucas uz `users.id`. Vienam profilam var būt vairākas idejas (1:N). Profilu un pasākumu saite ir daudzi pret daudziem (N:M). Anna var piedalīties vairākos pasākumos, un vienā pasākumā var būt vairākas dalībnieces. Tabulā `event_participants` abas ārējās atslēgas uz `events.id` un `users.id` kopā veido primāro atslēgu `(event_id, user_id)`. Tā neļauj vienu profilu vienā pasākumā pievienot divreiz.
 
 | Tabula | Saturs un saites |
 |---|---|
@@ -48,6 +51,10 @@ Pēc paroles pārbaudes serveris piešķir jaunu nejaušu sesijas atslēgu. Pār
 | `votes` | Dalībnieces atbilde `liked`. Atslēgas ietver pasākuma ID, tāpēc nevar nobalsot par cita pasākuma ideju. |
 
 Katram profilam var būt viena aktīva grupas uzaicinājuma saite. Tā der 24 stundas, un jauna saite aizstāj iepriekšējo. Pārlūks nolasa kodu no URL fragmenta un nosūta to reģistrācijas formā. Serveris vienā transakcijā dzēš derīgu uzaicinājumu un izveido profilu. Ja vārds jau aizņemts, serveris atsauc transakciju un saiti var izmantot vēlreiz. Unikālais indekss `users_nickname_lower` pārbauda vārdu neatkarīgi no burtu lieluma. Jaunais profils automātiski nekļūst par iepriekšējo pasākumu dalībnieci.
+
+**Profila dzēšana.** `database.delete_profile` pārbauda paroli un vienā transakcijā bloķē profilus ID secībā. Tādējādi divi vienlaicīgi pieprasījumi nevar izdzēst abus pēdējos profilus. Serveris atsaka dzēšanu pēdējam profilam un ikvienam profilam, kas izveidojis pasākumu vai piedalās tajā. Tas attiecas arī uz apstiprinātiem pasākumiem. Pasākumi, ideju kopijas un balsis saglabājas.
+
+Ja dzēšana atļauta, serveris neatgriezeniski noņem lietotājas personīgās idejas un profila rindu ar paroles jaucējvērtību. Ārējās atslēgas noteikums `ON DELETE CASCADE` noņem viņas izsniegto uzaicinājumu. Ja kāds solis neizdodas, datubāze atsauc arī ideju dzēšanu. Pēc sekmīgas transakcijas `sessions.revoke_user` aizver šī profila sesijas. Nākamajā pieprasījumā `database.user_exists` palīdz noraidīt novecojušu sesiju. Vārda vai ikonas labošana šīs darbības neveic.
 
 Izveidojot pasākumu, serveris vienā transakcijā pievieno organizatori, uzaicinātās dalībnieces un ideju kopijas pēc pilsētas un kategorijas. Ja kādā vajadzīgajā kategorijā trūkst ideju, serveris atsauc visu darbību. Personīgās idejas dzēšana kopijai iestata `source_id` vērtību `NULL`. Pasākuma vēsture saglabājas.
 
@@ -98,7 +105,7 @@ Katram rīkam ir norāde `readOnlyHint=True`. Rakstīšanu datubāzē šī piepr
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-2. Ja datubāze jau sagatavota, norādi tikai lietotnes `DATABASE_URL` lokālajā `.env` un pārej uz 4. soli. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi [schema.sql](../schema.sql). Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības. Vecākas shēmas atjaunināšana aprakstīta [README](../README.md).
+2. Ja datubāze jau sagatavota ar aktuālo shēmu, norādi tikai lietotnes `DATABASE_URL` lokālajā `.env` un pārej uz 4. soli. Jaunā PostgreSQL datubāzē ar administratora tiesībām vienreiz izpildi [schema.sql](../schema.sql). Izveido atsevišķu lietotnes pieslēgšanās lomu un piešķir tai dalību lomā `planmingle_app`. Lietotnei nav vajadzīgas administratora tiesības. Esošai shēmai bez profila dzēšanas tiesībām tabulas īpašnieks izpilda [003_delete_profile.sql](../migrations/003_delete_profile.sql). Tā piešķir lietotnes lomai tikai papildu `DELETE` tiesību tabulai `planmingle.users`. Vecākas shēmas atjaunināšana aprakstīta [README](../README.md).
 3. Lokālajā, Git ignorētajā `.env` norādi lietotnes `DATABASE_URL`. Pirmajai datu ielādei papildus norādi `ADMIN_DATABASE_URL` un katram profilam savu `DEMO_PIN_1` līdz `DEMO_PIN_4`. Tukšā shēmā vienreiz izpildi `.\.venv\Scripts\python.exe seed.py`. Iegūsi četrus profilus, 20 idejas un divus pasākumus. Pēc ielādes administratora piekļuvi un PIN mainīgos izņem no lietotnes vides.
 4. Pārbaudi aprēķinus un palaid serveri.
 
